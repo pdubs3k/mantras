@@ -173,6 +173,13 @@ body.tree-open nav.tabs{display:none}
 #tvp.editing .tnode{cursor:move}
 .tnode.sel{outline:3px solid #fff;outline-offset:3px}
 .tnode.drag{opacity:.85}
+.tchk{position:absolute;right:-38px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;border:2px solid #d9d9dd;background:transparent;padding:0;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tchk::after{content:"";position:absolute;inset:-9px}
+.tchk svg{width:16px;height:16px;display:none}
+.tchk.on{border-color:#fff}
+.tchk.on svg{display:block}
+.tchk.ro{cursor:default}
+.tnode.done .ttxt{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
 .tzoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .tzoom .icon-btn{box-shadow:var(--shadow)}
 #tact{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;
@@ -852,7 +859,7 @@ $("#saveNewMantraBtn").addEventListener("click",()=>{
 
 /* ---------- goal roadmaps ----------
    trees/<id>  = {owner, t, u}
-   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, u}
+   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, d (time checked off, 0 if not), u}
    x is a box's center and y its top edge, in roadmap units. Everyone can look; only the owner can change one. */
 const MAX_CHILDREN=5, NODE_W=170, ROOT_W=210, MIN_S=0.12, MAX_S=2.5, SVGNS="http://www.w3.org/2000/svg";
 let rmPerson=null, openTree=null, treeEdit=false, selNode=null, treesBlocked=false;
@@ -957,7 +964,12 @@ function renderTree(){
   const world=$("#tworld"); world.textContent="";
   const svg=document.createElementNS(SVGNS,"svg"); svg.id="tlines"; world.append(svg);
   for (const n of nodes){
-    const d=el("div",{class:"tnode"+(n.p?"":" root")+(n.id===selNode?" sel":""),"data-nid":n.id,text:n.text});
+    const d=el("div",{class:"tnode"+(n.p?"":" root")+(n.id===selNode?" sel":"")+(n.d?" done":""),"data-nid":n.id});
+    d.append(el("span",{class:"ttxt",text:n.text}));
+    const c=el("button",{class:"tchk"+(n.d?" on":"")+(own?"":" ro"),type:"button","data-chk":n.id,"aria-label":n.d?"Mark not done":"Mark done","aria-pressed":n.d?"true":"false"});
+    if (!own) c.tabIndex=-1;
+    c.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+    d.append(c);
     d.style.left=n.x+"px"; d.style.top=n.y+"px";
     world.append(d);
   }
@@ -978,7 +990,7 @@ function applyView(){ $("#tworld").style.transform="translate("+tv.tx+"px,"+tv.t
 function treeBounds(ids){
   let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
   for (const id of ids){ const n=S.tnodes[id], w=(n.p?NODE_W:ROOT_W)/2;
-    x0=Math.min(x0,n.x-w); x1=Math.max(x1,n.x+w); y0=Math.min(y0,n.y); y1=Math.max(y1,n.y+(nodeH[id]||48)); }
+    x0=Math.min(x0,n.x-w); x1=Math.max(x1,n.x+w+42); y0=Math.min(y0,n.y); y1=Math.max(y1,n.y+(nodeH[id]||48)); }
   return {x0,x1,y0,y1};
 }
 function fitTree(){
@@ -1008,7 +1020,7 @@ function renderTreeBar(){
   if (!treeEdit) return;
   if (!selNode){ bar.append(el("p",{class:"hint",text:"Tap a box to change it or add to it. Drag a box to move it."})); return; }
   const n=S.tnodes[selNode], k=kidsOf(selNode).length;
-  const add=el("button",{class:"btn small",id:"tAddChild",text:"Add child "+k+"/"+MAX_CHILDREN,onclick:()=>addChild(selNode)});
+  const add=el("button",{class:"btn small",id:"tAddChild",text:"Add subgroup "+k+"/"+MAX_CHILDREN,onclick:()=>addChild(selNode)});
   if (k>=MAX_CHILDREN) add.disabled=true;
   bar.append(el("button",{class:"btn small secondary",id:"tEditText",text:"Edit text",onclick:()=>editNodeText(selNode)}), add,
     n.p ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete",onclick:()=>deleteNode(selNode)})
@@ -1017,7 +1029,7 @@ function renderTreeBar(){
 function addChild(pid){
   if (!ownsOpenTree()) return;
   if (kidsOf(pid).length>=MAX_CHILDREN) return;
-  textSheet("New child","Goal","","Add",v=>{
+  textSheet("New subgroup","Goal","","Add",v=>{
     const p=S.tnodes[pid]; if (!p || S.del[pid] || !ownsOpenTree() || kidsOf(pid).length>=MAX_CHILDREN){ closeG(); return; }
     const sib=kidsOf(pid), y=p.y+(nodeH[pid]||48)+70;
     let x=p.x;
@@ -1025,6 +1037,17 @@ function addChild(pid){
     const id=uid(); S.tnodes[id]={tr:p.tr, p:pid, text:v, x:Math.round(x), y:Math.round(y), u:now()};
     selNode=id; closeG(); changed(); showNode(id);
   });
+}
+function toggleDone(id){
+  const n=S.tnodes[id]; if (!n || S.del[id] || !ownsOpenTree()) return;
+  const t=now();
+  if (!n.d){ for (const k of [id, ...belowOf(id)]){ const m=S.tnodes[k]; if (m && !m.d){ m.d=t; m.u=t; } } }
+  else {
+    n.d=0; n.u=t;
+    // a box can't stay checked off while something under it is open again
+    let p=n.p; while (p){ const m=S.tnodes[p]; if (!m || S.del[p]) break; if (m.d){ m.d=0; m.u=t; } p=m.p; }
+  }
+  changed();
 }
 function editNodeText(id){
   const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
@@ -1062,8 +1085,10 @@ tvp.addEventListener("pointerdown",e=>{
   const p=vpPt(e); ptrs.set(e.pointerId,p);
   try{ tvp.setPointerCapture(e.pointerId); }catch(_){}
   if (ptrs.size===1){
+    const ck=e.target.closest && e.target.closest(".tchk");
     const nd=e.target.closest && e.target.closest(".tnode");
-    if (nd && treeEdit && ownsOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
+    if (ck && ownsOpenTree() && S.tnodes[ck.dataset.chk]) gest={kind:"chk", id:ck.dataset.chk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    else if (nd && treeEdit && ownsOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
     else gest={kind:"pan", sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
   } else if (ptrs.size===2){ commitDrag(); startPinch(); }
   e.preventDefault();
@@ -1077,7 +1102,10 @@ tvp.addEventListener("pointermove",e=>{
     const [a,b]=[...ptrs.values()], mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
     const s=clampS(gest.s0*dist(a,b)/gest.d0), wx=(gest.mx-gest.tx0)/gest.s0, wy=(gest.my-gest.ty0)/gest.s0;
     tv={s, tx:mx-wx*s, ty:my-wy*s}; applyView();
-  } else if (gest.kind==="pan"){
+  } else if (gest.kind==="chk"){
+    if (Math.abs(p.x-gest.sx)+Math.abs(p.y-gest.sy)>5){ gest.kind="pan"; gest.moved=true; }
+  }
+  if (gest.kind==="pan"){
     const dx=p.x-gest.sx, dy=p.y-gest.sy; if (Math.abs(dx)+Math.abs(dy)>5) gest.moved=true;
     tv.tx=gest.tx+dx; tv.ty=gest.ty+dy; applyView();
   } else if (gest.kind==="node"){
@@ -1101,6 +1129,7 @@ function ptrEnd(e){
   }
   if (ptrs.size) return;
   const g=gest;
+  if (g.kind==="chk"){ gest=null; toggleDone(g.id); return; }
   if (g.kind==="node"){
     if (g.moved){ commitDrag(); return; }
     gest=null;
@@ -1111,6 +1140,8 @@ function ptrEnd(e){
   if (g.kind==="pan" && !g.moved && treeEdit && selNode){ selNode=null; renderTree(); }
 }
 tvp.addEventListener("pointerup",ptrEnd);
+// keyboard: Enter or Space on a check (taps are handled by the pointer code above)
+tvp.addEventListener("click",e=>{ if (e.detail!==0) return; const ck=e.target.closest && e.target.closest(".tchk"); if (ck) toggleDone(ck.dataset.chk); });
 tvp.addEventListener("pointercancel",ptrEnd);
 tvp.addEventListener("wheel",e=>{
   e.preventDefault();
@@ -1170,7 +1201,7 @@ function merge(o){
   for (const [id,n] of Object.entries(o.tnodes||{})){
     if (!n || typeof n.tr!=="string" || typeof n.text!=="string") continue;
     if (gest && gest.kind==="node" && gest.id===id) continue;   // a box being dragged right now
-    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), u:+n.u||0};
+    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, u:+n.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
   }
   return {wins, mantras, dirty};
@@ -1252,7 +1283,7 @@ function diffUp(){
   for (const [k,l] of Object.entries(S.slog)){ const r=rl[k]; if (!r || (r.u||0)<(l.u||0)) up["slog/"+k]=l; }
   const rt=R.trees||{}, rn=R.tnodes||{};
   for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, t:t.t||0, u:t.u||0}; }
-  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), u:n.u||0}; }
+  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, u:n.u||0}; }
   return up;
 }
 // false = the database rules refused it

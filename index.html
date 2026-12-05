@@ -130,7 +130,7 @@ h3{font-size:1rem;margin:0}
 .mantra .sig{display:block;margin:.7em -4% 0 0;text-align:right;font-size:1.2rem;color:var(--muted)}
 .mfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:.6em 0 0 1.1em}
 .mfoot .sig{margin:0 -4% 0 auto}
-.mcal{border:1px solid var(--line);background:none;color:var(--muted);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
+.mcal{border:1px solid var(--line);background:none;color:var(--muted);height:34px;padding:0 12px 0 10px;gap:6px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;font:inherit;font-size:.8rem;font-weight:600}
 .mcal svg{width:17px;height:17px}
 .mcal:active{background:var(--surface-2);color:var(--text)}
 .mcalq{font-size:1.15rem;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:0 0 6px;max-height:9em;overflow:auto}
@@ -1349,7 +1349,7 @@ function renderMantras(){
       setTimeout(()=>ta.focus(),0);
     } else {
       const cal=el("button",{class:"mcal",type:"button","aria-label":"Add this mantra to your calendar",title:"Add to calendar","data-mcal":m.id});
-      cal.innerHTML=CAL_SVG;
+      cal.innerHTML=CAL_SVG+"<span>Add to calendar</span>";
       cal.addEventListener("click",e=>{ e.stopPropagation(); openMantraCal(m.id); });
       const li=el("li",{class:"mantra"+(own?" own":""),"data-mid":m.id}, el("span",{class:"t",text:m.text}), el("div",{class:"mfoot"}, cal, sig));
       li.addEventListener("click",()=>{

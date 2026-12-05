@@ -88,11 +88,15 @@ USING IT
     becomes the top box. Open a roadmap to see it full screen: drag to move
     around, pinch (or the + and - buttons, or Ctrl + scroll on a computer) to
     zoom, and the corners button to see the whole roadmap. Tap Edit on your own
-    roadmap, then tap a box for Edit text, Add subgroup (up to 5 per box) and
-    Delete (deleting a box also deletes the boxes below it; on the top box it
-    deletes the whole roadmap). Drag a box to move it. Tap Done for view mode.
+    roadmap, then tap a box for Edit text, Target date, Add subgroup (up to 5
+    per box) and Delete (deleting a box also deletes the boxes below it; on
+    the top box it deletes the whole roadmap). Drag a box to move it. Tap Done for view mode.
     The circle beside each box checks it off and crosses out its text, along
     with every box below it. Unchecking a box also unchecks the boxes above it.
+    A box with subgroups shows how many of the boxes below it are done, like
+    "3 of 5 done", so the top box shows progress on the whole roadmap. In edit
+    mode, Target date sets an optional finish-by date that shows on the box
+    and turns faint once it has passed.
     Everyone can view everyone's roadmaps but only change their own in the
     app. As with names, this isn't a lock: the database has no logins, so it
     can't check who is who.

@@ -106,7 +106,7 @@ textarea.mtxt,textarea.mtxt:focus{width:100%;min-height:0;border:0;border-bottom
 .editor{display:flex;flex-direction:column;gap:8px;flex:1}
 .toggle{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
 .toggle input{width:20px;height:20px;accent-color:#fff}
-textarea,input[type=text],input[type=url],input[type=time],input[type=month],input[type=number],select{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:11px 12px;color:var(--text)}
+textarea,input[type=text],input[type=url],input[type=time],input[type=month],input[type=date],input[type=number],select{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:11px 12px;color:var(--text)}
 textarea{min-height:92px;resize:vertical}
 textarea:focus,input:focus,select:focus{outline:2px solid var(--hi);outline-offset:0;border-color:transparent}
 .add-row{padding:0 5%;margin:0 0 1em}
@@ -180,6 +180,8 @@ body.tree-open nav.tabs{display:none}
 .tchk.on svg{display:block}
 .tchk.ro{cursor:default}
 .tnode.done .ttxt{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
+.tmeta{display:block;margin-top:4px;font-size:.75rem;font-weight:600;line-height:1.3;opacity:.8}
+.tdue.past{opacity:.5}
 .tzoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .tzoom .icon-btn{box-shadow:var(--shadow)}
 #tact{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;
@@ -859,7 +861,7 @@ $("#saveNewMantraBtn").addEventListener("click",()=>{
 
 /* ---------- goal roadmaps ----------
    trees/<id>  = {owner, t, u}
-   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, d (time checked off, 0 if not), u}
+   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, d (time checked off, 0 if not), due ("YYYY-MM-DD" target date or ""), u}
    x is a box's center and y its top edge, in roadmap units. Everyone can look; only the owner can change one. */
 const MAX_CHILDREN=5, NODE_W=170, ROOT_W=210, MIN_S=0.12, MAX_S=2.5, SVGNS="http://www.w3.org/2000/svg";
 let rmPerson=null, openTree=null, treeEdit=false, selNode=null, treesBlocked=false;
@@ -966,6 +968,8 @@ function renderTree(){
   for (const n of nodes){
     const d=el("div",{class:"tnode"+(n.p?"":" root")+(n.id===selNode?" sel":"")+(n.d?" done":""),"data-nid":n.id});
     d.append(el("span",{class:"ttxt",text:n.text}));
+    const meta=nodeMeta(n);
+    if (meta) d.append(meta);
     const c=el("button",{class:"tchk"+(n.d?" on":"")+(own?"":" ro"),type:"button","data-chk":n.id,"aria-label":n.d?"Mark not done":"Mark done","aria-pressed":n.d?"true":"false"});
     if (!own) c.tabIndex=-1;
     c.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
@@ -975,6 +979,26 @@ function renderTree(){
   }
   nodeH={}; for (const d of world.querySelectorAll(".tnode")) nodeH[d.dataset.nid]=d.offsetHeight||48;
   drawLines(); applyView(); renderTreeBar();
+}
+function progressOf(id){
+  const below=belowOf(id); let done=0;
+  for (const k of below){ const m=S.tnodes[k]; if (m && m.d) done++; }
+  return {done, total:below.length};
+}
+function dueLabel(ds){
+  const [y,m,d]=ds.split("-").map(Number), dt=new Date(y,m-1,d);
+  const o={month:"short",day:"numeric"}; if (y!==new Date().getFullYear()) o.year="numeric";
+  return "by "+dt.toLocaleDateString(undefined,o);
+}
+function nodeMeta(n){
+  const parts=[];
+  const pr=progressOf(n.id);
+  if (pr.total) parts.push(el("span",{class:"tprog",text:pr.done+" of "+pr.total+" done"}));
+  if (n.due) parts.push(el("span",{class:"tdue"+(n.due<todayStr()?" past":""),text:dueLabel(n.due)}));
+  if (!parts.length) return null;
+  const m=el("span",{class:"tmeta"});
+  parts.forEach((p,i)=>{ if (i) m.append(" · "); m.append(p); });
+  return m;
 }
 function drawLines(){
   const svg=$("#tlines"); if (!svg) return; svg.textContent="";
@@ -1022,7 +1046,8 @@ function renderTreeBar(){
   const n=S.tnodes[selNode], k=kidsOf(selNode).length;
   const add=el("button",{class:"btn small",id:"tAddChild",text:"Add subgroup "+k+"/"+MAX_CHILDREN,onclick:()=>addChild(selNode)});
   if (k>=MAX_CHILDREN) add.disabled=true;
-  bar.append(el("button",{class:"btn small secondary",id:"tEditText",text:"Edit text",onclick:()=>editNodeText(selNode)}), add,
+  bar.append(el("button",{class:"btn small secondary",id:"tEditText",text:"Edit text",onclick:()=>editNodeText(selNode)}),
+    el("button",{class:"btn small secondary",id:"tDue",text:n.due?"B"+dueLabel(n.due).slice(1):"Target date",onclick:()=>editNodeDue(selNode)}), add,
     n.p ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete",onclick:()=>deleteNode(selNode)})
         : el("button",{class:"btn small danger",id:"tDelete",text:"Delete roadmap",onclick:deleteTree}));
 }
@@ -1054,6 +1079,22 @@ function editNodeText(id){
   textSheet(n0.p?"Edit goal":"Edit ultimate goal","Goal",n0.text,"Save",v=>{
     const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && n.text!==v){ n.text=v; n.u=now(); }
     closeG(); changed();
+  });
+}
+function editNodeDue(id){
+  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  const save=v=>{
+    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && (n.due||"")!==v){ n.due=v; n.u=now(); }
+    closeG(); changed();
+  };
+  let draft=n0.due||"";
+  openG("Target date", body=>{
+    const inp=el("input",{type:"date",id:"tDueIn","aria-label":"Target date"}); inp.value=draft;
+    inp.addEventListener("input",()=>{ draft=inp.value; });
+    const row=el("div",{class:"row"},
+      el("button",{class:"btn",id:"tDueSave",text:"Save",onclick:()=>{ if (/^\d{4}-\d{2}-\d{2}$/.test(draft)) save(draft); }}));
+    if (n0.due) row.append(el("button",{class:"btn secondary",id:"tDueClear",text:"Clear",onclick:()=>save("")}));
+    body.append(el("div",{class:"field"}, el("label",{for:"tDueIn",text:"Finish by"}), inp), row);
   });
 }
 function deleteNode(id){
@@ -1201,7 +1242,7 @@ function merge(o){
   for (const [id,n] of Object.entries(o.tnodes||{})){
     if (!n || typeof n.tr!=="string" || typeof n.text!=="string") continue;
     if (gest && gest.kind==="node" && gest.id===id) continue;   // a box being dragged right now
-    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, u:+n.u||0};
+    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", u:+n.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
   }
   return {wins, mantras, dirty};
@@ -1283,7 +1324,7 @@ function diffUp(){
   for (const [k,l] of Object.entries(S.slog)){ const r=rl[k]; if (!r || (r.u||0)<(l.u||0)) up["slog/"+k]=l; }
   const rt=R.trees||{}, rn=R.tnodes||{};
   for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, t:t.t||0, u:t.u||0}; }
-  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, u:n.u||0}; }
+  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, due:n.due||"", u:n.u||0}; }
   return up;
 }
 // false = the database rules refused it

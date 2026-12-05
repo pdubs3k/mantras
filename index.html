@@ -2248,12 +2248,7 @@ function renderPush(){
   const mine=S.pushKey && S.pushKey.pub===cfg.pub ? S.pushKey : null;
   if (mine && mine.shown){
     const copy=el("button",{class:"btn",id:"pushCopy",text:"Copy setup key",onclick:async()=>{ try{ await navigator.clipboard.writeText(mine.key); toast("Copied"); }catch(e){ toast("Press and hold the key to copy it"); } }});
-    box.append(el("p",{class:"pstate",text:"Last step: add this setup key to GitHub"}),
-      el("ol",{class:"steps"},
-        el("li",{text:"On github.com, open your mantras repository, then Settings > Secrets and variables > Actions."}),
-        el("li",{text:"Tap New repository secret. Name: MANTRAS_PUSH. Secret: paste the setup key. Tap Add secret."}),
-        el("li",{text:"Each person then turns notifications on below, on their own phone."})),
-      el("div",{class:"code",id:"pushKey",text:mine.key}),
+    box.append(el("div",{class:"code",id:"pushKey",text:mine.key}),
       hint("Keep this key private. Like your invite, it opens the journal, and it can send notifications to your phones."),
       el("div",{class:"row wrapx",style:"margin-top:10px"}, copy,
         el("button",{class:"btn secondary",id:"pushKeyDone",text:"I've added it",onclick:()=>{ mine.shown=false; save(); renderPush(); }})));

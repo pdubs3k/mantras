@@ -51,7 +51,8 @@ FIRST-TIME SETUP
            Invite > Join.
 
 5. Daily reminder (each phone): gear > pick a time > iPhone calendar
-   (tap Add All) or Google Calendar (check it repeats daily, Save).
+   (tap Add All) or Google Calendar (check it repeats daily, Save). For
+   single mantras at other times, use the calendar button under each mantra.
 
 USING IT
   - Each time it opens, tap your name. Tap the name button at the top to switch.
@@ -97,9 +98,20 @@ USING IT
     dashed line, or a note when the goal is above the chart) or 12 months (a
     bar per month). The chart's top is 125% of its highest bar. Heatmap shows
     the last 12 months, a square per day.
-  - Daily reminder: in Settings you can pick a mantra under "Mantra in the
-    reminder"; it becomes the reminder's notification text. After changing it,
-    delete the old reminder event in your calendar and add it again.
+  - Daily reminder: in Settings pick a time, then iPhone calendar or Google
+    Calendar. It adds a repeating event with an alert, so the phone shows a
+    regular notification at that time saying "Update your streaks and read
+    your mantras" (or a mantra you pick under Notification text). After
+    changing it, delete the old reminder event in your calendar and add it
+    again.
+  - Single mantras on your calendar: the small calendar button under any
+    mantra opens Add to calendar. Pick a time and a repeat (every day,
+    weekdays, weekends, once a week or just once), then iPhone calendar (tap
+    Add All) or Google Calendar (tap Save). The mantra itself pops up as the
+    notification. Add more mantras, or the same one at other times, to see
+    several through the day. Google Calendar alerts follow your own Google
+    Calendar notification setting; on Android, use the Google Calendar
+    button.
   - Removing a name: Settings > Names > Edit names, then Remove next to it.
     The confirm says how many notes, mantras and streaks go with it. That name
     and everything it added disappear from every phone. Anyone with the journal can do this, so only

@@ -128,6 +128,13 @@ h3{font-size:1rem;margin:0}
 .mfont,.mantra .t,.mantra .sig,.mtxt{font-family:"Mantra","Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-style:normal;font-weight:500}
 .mantra .t,.mtxt{display:block;padding:0 0 0 1.1em;font-size:1.4rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--text)}
 .mantra .sig{display:block;margin:.7em -4% 0 0;text-align:right;font-size:1.2rem;color:var(--muted)}
+.mfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:.6em 0 0 1.1em}
+.mfoot .sig{margin:0 -4% 0 auto}
+.mcal{border:1px solid var(--line);background:none;color:var(--muted);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
+.mcal svg{width:17px;height:17px}
+.mcal:active{background:var(--surface-2);color:var(--text)}
+.mcalq{font-size:1.15rem;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:0 0 6px;max-height:9em;overflow:auto}
+.mcalrow{display:flex;gap:10px}.mcalrow .field{flex:1;min-width:0}
 textarea.mtxt,textarea.mtxt:focus{width:100%;min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;outline:none;resize:none;overflow:hidden;margin:0}
 .mbtns{display:flex;gap:6px;margin:.6em 0 0 1.1em;flex-wrap:wrap}
 .mbtns .btn{padding:7px 12px;font-size:.9rem}
@@ -390,14 +397,15 @@ body.tree-open nav.tabs{display:none}
         <input type="time" id="remTime" value="20:00">
       </div>
       <div class="field">
-        <label for="remMantra">Mantra in the reminder</label>
+        <label for="remMantra">Notification text</label>
         <select id="remMantra"></select>
-        <p class="hint">After changing it, delete the old reminder in your calendar and add it again.</p>
+        <p class="hint">After changing the time or text, delete the old reminder in your calendar and add it again.</p>
       </div>
       <div class="row wrapx">
         <button class="btn" id="icsBtn">iPhone calendar</button>
         <button class="btn secondary" id="gcalBtn">Google Calendar</button>
       </div>
+      <p class="hint">This adds a repeating calendar event with an alert, so your phone shows a notification at that time every day. To get single mantras at other times, use the calendar button under each mantra.</p>
     </div>
 
     <details class="card">
@@ -1162,7 +1170,10 @@ function renderMantras(){
         sig));
       setTimeout(()=>ta.focus(),0);
     } else {
-      const li=el("li",{class:"mantra"+(own?" own":""),"data-mid":m.id}, el("span",{class:"t",text:m.text}), sig);
+      const cal=el("button",{class:"mcal",type:"button","aria-label":"Add this mantra to your calendar",title:"Add to calendar","data-mcal":m.id});
+      cal.innerHTML=CAL_SVG;
+      cal.addEventListener("click",e=>{ e.stopPropagation(); openMantraCal(m.id); });
+      const li=el("li",{class:"mantra"+(own?" own":""),"data-mid":m.id}, el("span",{class:"t",text:m.text}), el("div",{class:"mfoot"}, cal, sig));
       li.addEventListener("click",()=>{
         if (own){ editingMantra=m.id; renderMantras(); }
       });
@@ -1186,6 +1197,75 @@ $("#saveNewMantraBtn").addEventListener("click",()=>{
   S.mantras.push({id:uid(), text:v, by:S.me, order, u:now()});
   closeNewMantra(); changed();
 });
+
+/* ---------- a single mantra on your phone's calendar ----------
+   Each tap makes one repeating event with an alert at the start, titled with the mantra, so several mantras
+   can pop up at different times. The last time and repeat picked for a mantra are kept on this phone (S.mcal). */
+const CAL_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>';
+const DOW=["SU","MO","TU","WE","TH","FR","SA"], DOW_NAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const REPEATS=[["daily","Every day"],["weekdays","Weekdays (Mon to Fri)"],["weekends","Weekends"],["weekly","Once a week"],["once","Just once"]];
+function repeatDays(rep, dow){ return rep==="weekdays"?[1,2,3,4,5] : rep==="weekends"?[0,6] : rep==="weekly"?[+dow||0] : null; }
+// first time on or after now that fits the repeat, so the event's first day is a real one
+function mcalStart(o){
+  const [h,mi]=(/^\d{2}:\d{2}$/.test(o.time)?o.time:"08:00").split(":").map(Number);
+  if (o.rep==="once"){ const [y,mo,d]=(o.date||todayStr()).split("-").map(Number); return new Date(y,mo-1,d,h,mi,0,0); }
+  const days=repeatDays(o.rep,o.dow), d=new Date(); d.setHours(h,mi,0,0);
+  for (let i=0;i<8;i++){ if (d>new Date() && (!days || days.includes(d.getDay()))) return d; d.setDate(d.getDate()+1); }
+  return d;
+}
+function mcalRule(o){ const days=repeatDays(o.rep,o.dow);
+  return o.rep==="once" ? "" : days ? "RRULE:FREQ=WEEKLY;BYDAY="+days.map(i=>DOW[i]).join(",") : "RRULE:FREQ=DAILY"; }
+function mcalTitle(m){ const one=m.text.replace(/\s+/g," ").trim(); return one.length>120 ? one.slice(0,119)+"…" : one; }
+function mcalDetails(m, url){ return [m.text+(m.by?"\n— "+nameOf(m.by):""), /^https?:/.test(url)?url:""].filter(Boolean).join("\n\n"); }
+function mcalIcs(m, o){
+  const d=mcalStart(o), end=new Date(d.getTime()+5*60000), rule=mcalRule(o), url=appUrl(), title=mcalTitle(m);
+  const utc=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const esc=s=>s.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+  // same mantra + time + repeat gives the same id, so adding it again updates that event instead of doubling it
+  const id="mantra-"+m.id+"-"+(o.time||"").replace(":","")+"-"+o.rep+(o.rep==="weekly"?o.dow:"")+(o.rep==="once"?(o.date||"").replace(/-/g,""):"")+"-"+(S.me||"x")+"@mantras.local";
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//mantras//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VEVENT","UID:"+id,"DTSTAMP:"+utc,"DTSTART:"+stamp(d),"DTEND:"+stamp(end),rule||null,
+    "SUMMARY:"+esc(title),"DESCRIPTION:"+esc(mcalDetails(m,url)),/^https?:/.test(url)?"URL:"+url:null,"TRANSP:TRANSPARENT",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(title),"TRIGGER:PT0M","END:VALARM",
+    "END:VEVENT","END:VCALENDAR"].filter(Boolean).map(icsFold).join("\r\n")+"\r\n";
+}
+function mcalGoogleUrl(m, o){
+  const d=mcalStart(o), end=new Date(d.getTime()+5*60000), rule=mcalRule(o);
+  const p=new URLSearchParams({action:"TEMPLATE", text:mcalTitle(m), details:mcalDetails(m,appUrl()), dates:stamp(d)+"/"+stamp(end)});
+  if (rule) p.set("recur",rule);
+  try { const tz=Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) p.set("ctz",tz); } catch(e){}
+  return "https://calendar.google.com/calendar/render?"+p.toString();
+}
+function mcalFileName(m){ const w=m.text.toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").slice(0,4).join("-"); return "mantra-"+(w||"reminder")+".ics"; }
+function openMantraCal(mid){
+  const m=liveMantras().find(x=>x.id===mid); if (!m) return;
+  if (!S.mcal || typeof S.mcal!=="object") S.mcal={};
+  const last=S.mcal[mid]||{}, o={time:last.time||"08:00", rep:last.rep||"daily", dow:last.dow!=null?String(last.dow):String(new Date().getDay()), date:last.date||todayStr()};
+  openG("Add to calendar", b=>{
+    const time=el("input",{type:"time",id:"mcTime"}); time.value=o.time;
+    const rep=el("select",{id:"mcRep"}); for (const [v,t] of REPEATS) rep.append(el("option",{value:v,text:t})); rep.value=o.rep;
+    const dow=el("select",{id:"mcDow"}); DOW_NAMES.forEach((n,i)=>dow.append(el("option",{value:String(i),text:n}))); dow.value=o.dow;
+    const date=el("input",{type:"date",id:"mcDate",min:todayStr()}); date.value=o.date;
+    const dowF=el("div",{class:"field"}, el("label",{for:"mcDow",text:"Day"}), dow);
+    const dateF=el("div",{class:"field"}, el("label",{for:"mcDate",text:"Date"}), date);
+    const note=el("p",{class:"hint",id:"mcNote"});
+    const read=()=>{ o.time=time.value||"08:00"; o.rep=rep.value; o.dow=dow.value; o.date=date.value||todayStr(); };
+    const sync=()=>{ read(); dowF.classList.toggle("hidden",o.rep!=="weekly"); dateF.classList.toggle("hidden",o.rep!=="once");
+      const d=mcalStart(o); note.textContent=d<new Date() ? "That time has already passed. Pick a later one." : "First alert: "+d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+", "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+"."; };
+    for (const x of [time,rep,dow,date]){ x.addEventListener("change",sync); x.addEventListener("input",sync); }
+    const keep=()=>{ read(); S.mcal[mid]={time:o.time, rep:o.rep, dow:+o.dow, date:o.date}; save(); };
+    const ok=()=>{ read(); if (mcalStart(o)<new Date()){ toast("Pick a time that hasn't passed"); return false; } keep(); return true; };
+    b.append(el("p",{class:"mfont mcalq",text:m.text}),
+      el("div",{class:"mcalrow"}, el("div",{class:"field"}, el("label",{for:"mcTime",text:"Time"}), time),
+        el("div",{class:"field"}, el("label",{for:"mcRep",text:"Repeat"}), rep)),
+      dowF, dateF, note,
+      el("div",{class:"row wrapx",style:"margin-top:12px"},
+        el("button",{class:"btn",id:"mcIcs",text:"iPhone calendar",onclick:()=>{ if(ok()) download(mcalFileName(m), mcalIcs(m,o), "text/calendar"); }}),
+        el("button",{class:"btn secondary",id:"mcGcal",text:"Google Calendar",onclick:()=>{ if(ok()) window.open(mcalGoogleUrl(m,o),"_blank"); }})),
+      el("p",{class:"hint",text:"Your phone shows the mantra as a notification at that time. Add it again with another time to see it more than once a day. iPhone: tap Add All. Google Calendar: tap Save; its alert follows your Google Calendar notification setting."}));
+    sync();
+  });
+}
 
 /* ---------- goal roadmaps ----------
    trees/<id>  = {owner, t, u}
@@ -1833,16 +1913,17 @@ $("#startMonth").addEventListener("change",e=>{ if(/^\d{4}-\d{2}$/.test(e.target
 $("#remTime").addEventListener("change",e=>{ S.remTime=e.target.value||"20:00"; save(); });
 function renderRemMantra(){
   const sel=$("#remMantra"); sel.textContent="";
-  sel.append(el("option",{value:"",text:"None"}));
+  sel.append(el("option",{value:"",text:REM_TEXT}));
   for (const m of liveMantras()){ const one=m.text.replace(/\s+/g," ").trim();
     sel.append(el("option",{value:m.id,text:(one.length>48?one.slice(0,47)+"…":one)+(m.by?" — "+nameOf(m.by):"")})); }
   sel.value = reminderMantra() ? S.remMantra : "";
 }
 $("#remMantra").addEventListener("change",e=>{ S.remMantra=e.target.value; save(); });
 function reminderMantra(){ return S.remMantra ? liveMantras().find(m=>m.id===S.remMantra)||null : null; }
-function reminderTitle(){ const m=reminderMantra(); return m ? m.text.replace(/\s+/g," ").trim() : "mantras"; }
+const REM_TEXT="Update your streaks and read your mantras";
+function reminderTitle(){ const m=reminderMantra(); return m ? m.text.replace(/\s+/g," ").trim() : REM_TEXT; }
 function reminderDetails(url){ const m=reminderMantra(), web=/^https?:/.test(url);
-  return [m ? m.text+(m.by?"\n— "+nameOf(m.by):"") : "", web?url:""].filter(Boolean).join("\n\n"); }
+  return [m ? m.text+(m.by?"\n— "+nameOf(m.by):"") : "", REM_TEXT+".", web?url:""].filter(Boolean).join("\n\n"); }
 
 /* ---------- daily reminder ---------- */
 function appUrl(){ return location.href.split("#")[0].split("?")[0]; }

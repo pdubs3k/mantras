@@ -72,9 +72,30 @@ h3{font-size:1rem;margin:0}
 .person h2{display:flex;justify-content:space-between;align-items:baseline}
 .person h2 small{font-size:.8rem;font-weight:500;color:var(--muted)}
 .person h2{margin-bottom:4px}
-.streak{padding:9px 0 9px 12px;margin-left:4px;border-left:2px solid var(--line);border-top:0}
-.streak + .streak{margin-top:6px}
+.streak{padding:11px 12px 12px;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.streak .strip span{background:var(--surface)}
+.streak .strip span.on{background:var(--hi)}
+.streak input{background:var(--surface)}
 .streak .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trendbtn{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+.trendbtn svg{width:18px;height:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.seg button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:600}
+.seg button.on{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}
+.chart{display:block;width:100%;height:auto;margin:4px 0 6px}
+.chart text{fill:var(--muted);font-size:10px}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .bar{fill:var(--hi)}
+.chart .goal{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}
+.chart .cell{fill:var(--surface-2);stroke:var(--line);stroke-width:.6}
+.chart .cell.on{fill:var(--hi);stroke:none}
+.chartnote{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.chartnote b{color:var(--text)}
+.gdone{position:absolute;top:-7px;right:-7px;display:flex;flex-direction:row-reverse;z-index:2;pointer-events:none}
+.gdone i{width:22px;height:22px;border-radius:50%;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;margin-left:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.gdone i:last-child{margin-left:0}
+.gdone svg{width:13px;height:13px}
+.goalrow{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 10px}
 .streak .title{border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:.95rem;flex:1}
 .streak .nums{font-size:.8rem;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;column-gap:12px;row-gap:1px}
 .streak .nums b{color:var(--text)}
@@ -95,6 +116,7 @@ h3{font-size:1rem;margin:0}
 .low{display:inline-block;margin-left:5px;padding:0 6px;border:1px solid var(--line);border-radius:999px;font-size:.72rem;font-weight:600;color:var(--muted);vertical-align:1px}
 .avgline{font-size:.9rem;color:var(--muted);margin:-4px 0 10px}
 .avgline b{color:var(--text)}
+.statpick{display:flex;flex-direction:column;gap:6px}
 /* Mantras */
 .mantra-list{list-style:none;margin:18px 0 0;padding:0 5%}
 .mantra-list.hidden{display:none}
@@ -519,8 +541,8 @@ function weekRuns(dates, need){
 const weeks = n => n+" "+(n===1?"week":"weeks");
 const wkOf = st => Math.min(7, Math.max(0, Math.round(+(st && st.wk)||0)));
 function wkSelect(id, val){
-  const sel=el("select",{id}, el("option",{value:"0",text:"Days in a row"}));
-  for (let i=1;i<=7;i++) sel.append(el("option",{value:String(i),text:"Weeks with "+i+(i===1?" day":" days")+" logged"}));
+  const sel=el("select",{id}, el("option",{value:"0",text:"Every day (days in a row)"}));
+  for (let i=1;i<=7;i++) sel.append(el("option",{value:String(i),text:i+(i===1?" day":" days")+" a week (weeks in a row)"}));
   sel.value=String(val||0); return sel;
 }
 /* averages per week over the last 4 full weeks (Sunday to Saturday, not counting this one),
@@ -621,8 +643,30 @@ function renderLegend(){
   const box=$("#legend"); box.textContent="";
   for (const p of livePeople()) box.append(el("span",{}, swatch(p.id), el("span",{text:p.name})));
 }
+/* goals checked off, by day: the highest box finished that day in each roadmap */
+let goalsByDay={};
+function indexGoals(){
+  goalsByDay={};
+  for (const tr of liveTrees()){
+    for (const n of treeNodes(tr.id)){
+      if (!n.d) continue;
+      const ds=ymd(new Date(n.d)), p=n.p && S.tnodes[n.p];
+      if (p && p.d && ymd(new Date(p.d))===ds) continue;   // its parent was finished the same day
+      (goalsByDay[ds]||(goalsByDay[ds]=[])).push({pid:tr.owner, text:n.text, t:n.d});
+    }
+  }
+  for (const l of Object.values(goalsByDay)) l.sort((a,b)=>a.t-b.t);
+}
+const CHECK_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+function goalBadges(ds){
+  const l=goalsByDay[ds]; if (!l) return null;
+  const ids=[...new Set(l.map(g=>g.pid))];
+  const box=el("span",{class:"gdone","aria-hidden":"true"});
+  for (const id of ids){ const c=colorOf(id), i=el("i",{style:"background:"+c[0]+";color:"+c[1]}); i.innerHTML=CHECK_SVG; box.append(i); }
+  return box;
+}
 function renderCalendar(){
-  indexSlog();
+  indexSlog(); indexGoals();
   const {y,m} = parseYM(S.start);
   const box = $("#months"); box.textContent="";
   const today = todayStr();
@@ -640,8 +684,10 @@ function renderCalendar(){
       let cls="day" + (mine&&theirs?" both":mine?" mine":theirs?" theirs":"");
       if (ds===today) cls+=" today";
       if (ds>today) cls+=" future";
-      const btn = el("button",{class:cls, "data-date":ds, "aria-label": MONTH_NAMES[mm]+" "+dd+(es.length?", has notes":"")}, String(dd));
+      const gl=goalsByDay[ds];
+      const btn = el("button",{class:cls, "data-date":ds, "aria-label": MONTH_NAMES[mm]+" "+dd+(es.length?", has notes":"")+(gl?", goal completed":"")}, String(dd));
       if (es.length) btn.append(el("span",{class:"dots","aria-hidden":"true",text:'"..."'}));
+      if (gl) btn.append(goalBadges(ds));
       paintDay(btn, act);
 
       btn.addEventListener("click",()=>openDay(ds));
@@ -688,6 +734,8 @@ function streakShown(st, ds){ const v=logVal(st.id,ds); return st.kind==="number
 function renderSheet(){
   if (!openDate) return;
   const ds=openDate, box=$("#sheetEntries"); box.textContent="";
+  indexGoals();
+  for (const g of (goalsByDay[ds]||[])) box.append(el("div",{class:"goalrow","data-pid":g.pid}, swatch(g.pid), el("span",{text:"Goal Completed: "+g.text.replace(/\s+/g," ").trim()+"!"})));
   const ppl=livePeople().sort((a,b)=>(a.id===S.me?-1:b.id===S.me?1:0));
   for (const p of ppl){
     const mine=p.id===S.me, notes=notesOf(p.id,ds), sts=liveStreaks(p.id);
@@ -748,28 +796,133 @@ function strip(dates, pid){
 }
 function daysSince(dates){ if(!dates.length) return "–"; const first=[...dates].sort()[0], t=todayStr(); if (first>t) return "0";
   return String(Math.round((Date.parse(t+"T12:00:00")-Date.parse(first+"T12:00:00"))/86400000)); }
-function numLine(st, tv){ // "X today, Y/Z total, A average" for number streaks
+function numLine(st, tv, show){ // "X today, Y/Z total, A average, W a week" for number streaks
   const vals=Object.values(S.slog).filter(r=>r.s===st.id && +r.v>0).map(r=>+r.v);
   const total=vals.reduce((a,v)=>a+v,0), days=vals.length, avg=days?Math.round(total/days*10)/10:0, u=st.unit?" "+st.unit:"";
-  const b=t=>el("b",{text:t});
+  const b=t=>el("b",{text:t}), parts=[];
+  if (show.has("today")) parts.push([b(fmtNum(+tv||0)+u)," today"]);
+  if (show.has("total")) parts.push([b(fmtNum(total)+u+"/"+days+" "+(days===1?"day":"days"))," total"]);
+  if (show.has("dayavg")) parts.push([b(fmtNum(avg)+u)," average"]);
   const a=weekAvg(st.id), g=wgOf(st);
-  return el("div",{class:"numsum"}, b(fmtNum(+tv||0)+u)," today, ",b(fmtNum(total)+u+"/"+days+" "+(days===1?"day":"days"))," total, ",b(fmtNum(avg)+u)," average",
-    a ? el("span",{class:"wavg"},", ",b(fmtNum(r1(a.total))+u)," a week"+(g?" (goal "+fmtNum(g)+u+")":""), g && a.total<g ? lowTag() : null) : null);
+  if (show.has("wkamt") && a) parts.push([el("span",{class:"wavg"}, b(fmtNum(r1(a.total))+u)," a week"+(g?" (goal "+fmtNum(g)+u+")":""), g && a.total<g ? lowTag() : null)]);
+  if (!parts.length) return null;
+  const line=el("div",{class:"numsum"}); parts.forEach((p,k)=>{ if (k) line.append(", "); line.append(...p); });
+  return line;
 }
 function statLine(dates, extra){
   const item=(label,val)=>el("span",{},label+" ",el("b",{text:String(val)}));
   return el("div",{class:"nums"}, item("Current streak:",runs(d=>dates.includes(d))), item("Best streak:",bestRun(dates)),
     item("Days since first log:",daysSince(dates)), extra?item("Total:",extra):null);
 }
-function streakStatLine(st, dates){
-  const need=wkOf(st); if (!need) return statLine(dates);
-  const r=weekRuns(dates, need), item=(label,val)=>el("span",{},label+" ",el("b",{text:String(val)}));
-  return el("div",{class:"nums"}, item("Current streak:",weeks(r.cur)), item("Best streak:",weeks(r.best)),
-    item("This week:",r.thisWeek+" of "+need+(need===1?" day":" days")), avgItem(st, need), item("Days since first log:",daysSince(dates)));
+/* stats a streak can show; the owner picks them in the streak's sheet (st.show, "" = the defaults) */
+const STATS=[["today","Amount today",1],["total","Total over days logged",1],["dayavg","Average per logged day",1],["wkamt","Amount per week",1],
+  ["cur","Current streak"],["best","Best streak (days)"],["bestwk","Best weekly streak"],["week","This week"],["avg","Average days per week"],["since","Days since first log"],["strip","Last 14 days"]];
+function shownStats(st){
+  const v=typeof st.show==="string" ? st.show : "";
+  if (v) return new Set(v==="-" ? [] : v.split(","));
+  const def = wkOf(st) ? ["cur","bestwk","week","avg","since","strip"] : ["cur","best","since","strip"];
+  def.push("today","total","dayavg","wkamt");
+  return new Set(def);
 }
-function avgItem(st, need){
-  const a=weekAvg(st.id); if (!a) return null;
-  return el("span",{class:"avg"},"Avg: ",el("b",{text:fmtNum(r1(a.logs))+" days a week"}), a.logs<need?lowTag():null);
+function streakStatLine(st, dates, show){
+  const need=wkOf(st), item=(label,val,extra)=>el("span",{},label+" ",el("b",{text:String(val)}),extra||null), items=[];
+  const r = need ? weekRuns(dates, need) : null;
+  if (show.has("cur")) items.push(item("Current streak:", need ? weeks(r.cur) : runs(d=>dates.includes(d))));
+  if (show.has("best")) items.push(item(need?"Best daily streak:":"Best streak:", bestRun(dates)));
+  if (show.has("bestwk")) items.push(item("Best weekly streak:", weeks((r||weekRuns(dates,1)).best)));
+  if (show.has("week")){ const n = need ? r.thisWeek : dates.filter(d=>weekOf(d)===weekOf(todayStr())).length;
+    items.push(item("This week:", need ? n+" of "+need+(need===1?" day":" days") : n+(n===1?" day":" days"))); }
+  if (show.has("avg")){ const a=weekAvg(st.id); if (a) items.push(item("Avg:", fmtNum(r1(a.logs))+" days a week", need && a.logs<need ? lowTag() : null)); }
+  if (show.has("since")) items.push(item("Days since first log:", daysSince(dates)));
+  return items.length ? el("div",{class:"nums"}, ...items) : null;
+}
+/* ---------- trends and heatmap for one streak (or a person's calendar log) ---------- */
+function trendBtn(name, onclick){
+  const b=el("button",{class:"trendbtn",type:"button","aria-label":"Trends and heatmap for "+name,title:"Trends",onclick});
+  b.innerHTML='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 15V9M7.5 15V4M12 15v-6M16 15V7"/></svg>';
+  return b;
+}
+function logSource(pid){ return {name:"Calendar log", sub:nameOf(pid), num:false, unit:"", goalWk:0, val:ds=>notesOf(pid,ds).length?1:0}; }
+function streakSource(sid){
+  const st=S.streaks[sid]; if (!st) return null;
+  return {name:st.name, sub:nameOf(st.owner), num:st.kind==="number", unit:st.unit||"", goalWk: st.kind==="number" ? wgOf(st) : wkOf(st), val:ds=>logVal(sid,ds)};
+}
+const RANGES=[["week","Week"],["month","Month"],["6m","6 months"],["12m","12 months"]];
+const DOW1="SMTWTFS", MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+// buckets for a range: days for week and month, weeks (Sunday to Saturday) for 6 months, months for 12 months
+function trendBuckets(src, range){
+  const t=todayStr(), out=[];
+  const sum=(a,b)=>{ let v=0; for (let d=a; d<=b && d<=t; d=addDays(d,1)) v+=src.num ? (+src.val(d)||0) : (src.val(d)?1:0); return v; };
+  if (range==="week" || range==="month"){
+    const n=range==="week"?7:30;
+    for (let i=n-1;i>=0;i--){ const d=addDays(t,-i), [y,m,dd]=d.split("-").map(Number), dow=new Date(y,m-1,dd,12).getDay();
+      out.push({v:sum(d,d), label: range==="week" ? DOW1[dow] : (dd===1||i%5===0 ? String(dd) : "")}); }
+  } else if (range==="6m"){
+    const w0=weekOf(t);
+    for (let i=25;i>=0;i--){ const a=addDays(w0,-7*i), b=addDays(a,6), [y,m,dd]=a.split("-").map(Number);
+      out.push({v:sum(a,b), label: dd<=7 ? MON3[m-1] : "", wk:true}); }
+  } else {
+    const [y,m]=t.split("-").map(Number);
+    for (let i=11;i>=0;i--){ const d=new Date(y,m-1-i,1), a=ymd(d), b=ymd(new Date(d.getFullYear(),d.getMonth()+1,0));
+      out.push({v:sum(a,b), label:MON3[d.getMonth()].slice(0,1)}); }
+  }
+  return out;
+}
+// bar chart, y from 0 to 125% of the highest bar shown
+function barChart(bs, goal){
+  const W=320, H=170, L=30, R=6, T=8, B=20, pw=W-L-R, ph=H-T-B;
+  const max=Math.max(0,...bs.map(b=>b.v)), top= max>0 ? max*1.25 : 1;
+  const f=v=>{ const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1); };
+  let g="";
+  for (const v of [0, top/2, top]){ const y=T+ph-v/top*ph; g+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+f(v)+'</text>'; }
+  const bw=pw/bs.length, gap=Math.min(4, bw*0.25);
+  bs.forEach((b,i)=>{ const h=b.v/top*ph, x=L+i*bw+gap/2;
+    if (h>0) g+='<rect class="bar" x="'+x.toFixed(1)+'" y="'+(T+ph-h).toFixed(1)+'" width="'+(bw-gap).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2"/>';
+    if (b.label) g+='<text x="'+(x+(bw-gap)/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+b.label+'</text>'; });
+  if (goal>0 && goal<=top){ const y=T+ph-goal/top*ph; g+='<line class="goal" x1="'+L+'" x2="'+(W-R)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'"/>'; }
+  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("class","chart"); svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Bar chart, highest "+f(max)); svg.innerHTML=g; return svg;
+}
+// the last 53 weeks, one square a day
+function heatmap(src){
+  const t=todayStr(), w0=addDays(weekOf(t),-52*7), C=12, T=14;
+  let max=0; const vals={};
+  for (let d=w0; d<=t; d=addDays(d,1)){ const v=src.num ? (+src.val(d)||0) : (src.val(d)?1:0); if (v>0){ vals[d]=v; max=Math.max(max,v); } }
+  let g="", lastM=-1;
+  for (let c=0;c<53;c++){
+    const ws=addDays(w0,7*c), m=+ws.split("-")[1]-1;
+    if (m!==lastM && +ws.split("-")[2]<=7){ g+='<text x="'+(c*C)+'" y="10">'+MON3[m]+'</text>'; lastM=m; }
+    for (let r=0;r<7;r++){ const d=addDays(ws,r); if (d>t) break;
+      const v=vals[d]||0, op= v ? (src.num ? (0.3+0.7*v/max) : 1) : 0;
+      g+='<rect class="cell'+(v?' on':'')+'" data-date="'+d+'" x="'+(c*C)+'" y="'+(T+r*C)+'" width="'+(C-2)+'" height="'+(C-2)+'" rx="2"'+(v?' fill-opacity="'+op.toFixed(2)+'"':'')+'><title>'+d+(v?": "+fmtNum(v):"")+'</title></rect>'; }
+  }
+  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("viewBox","0 0 "+(53*C)+" "+(T+7*C)); svg.setAttribute("class","chart heat"); svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Heatmap of the last 12 months"); svg.innerHTML=g; return svg;
+}
+let trendView={tab:"trends", range:"month"};
+function openTrends(src){
+  if (!src) return;
+  openG(src.name, body=>{
+    body.append(el("p",{class:"sub",style:"margin-bottom:8px",text:src.sub}));
+    const tabs=el("div",{class:"seg",id:"trTabs"});
+    for (const [k,l] of [["trends","Trends"],["heat","Heatmap"]]) tabs.append(el("button",{class:trendView.tab===k?"on":"","data-tab":k,"aria-pressed":String(trendView.tab===k),text:l,onclick:()=>{ trendView.tab=k; refreshG(); }}));
+    body.append(tabs);
+    const unit = src.num ? (src.unit||"total") : "days logged";
+    if (trendView.tab==="trends"){
+      const rs=el("div",{class:"seg",id:"trRange"});
+      for (const [k,l] of RANGES) rs.append(el("button",{class:trendView.range===k?"on":"","data-range":k,"aria-pressed":String(trendView.range===k),text:l,onclick:()=>{ trendView.range=k; refreshG(); }}));
+      body.append(rs);
+      const bs=trendBuckets(src, trendView.range), wk=trendView.range==="6m";
+      const per = trendView.range==="12m" ? "a month" : wk ? "a week" : "a day";
+      body.append(barChart(bs, wk ? src.goalWk : 0));
+      const total=bs.reduce((a,b)=>a+b.v,0);
+      body.append(el("p",{class:"chartnote"}, "Total: ", el("b",{text:fmtNum(r1(total))+" "+unit}), " · Average: ", el("b",{text:fmtNum(r1(total/bs.length))}), " "+per,
+        wk && src.goalWk ? " · dashed line is the weekly goal" : ""));
+    } else {
+      body.append(heatmap(src));
+      body.append(el("p",{class:"chartnote",text:"Last 12 months, a column per week, Sunday at the top."+(src.num?" Brighter squares mean more "+(src.unit||"logged")+".":"")}));
+    }
+  });
 }
 function fmtNum(v){ return Number.isInteger(v)?String(v):String(Math.round(v*100)/100); }
 function renderStreaks(){
@@ -782,10 +935,10 @@ function renderStreaks(){
     // the journal log itself is a streak too
     const ld=personLogDates(p.id);
     card.append(el("div",{class:"streak"},
-      el("div",{class:"head"}, el("button",{class:"title",text:"Calendar log",onclick:()=>openPersonLog(p.id)})),
+      el("div",{class:"head"}, el("button",{class:"title",text:"Calendar log",onclick:()=>openPersonLog(p.id)}), trendBtn("Calendar log",()=>openTrends(logSource(p.id)))),
       statLine(ld), strip(ld,p.id)));
     for (const st of liveStreaks(p.id)){
-      const dates=streakDates(st.id), today=todayStr(), tv=logVal(st.id,today);
+      const dates=streakDates(st.id), today=todayStr(), tv=logVal(st.id,today), show=shownStats(st);
       let ctl=null;
       if (mine){
         if (st.kind==="number"){
@@ -799,10 +952,10 @@ function renderStreaks(){
         ctl= st.kind==="number" ? null : el("span",{class:"sub",text: tv?"Done today":""});
       }
       card.append(el("div",{class:"streak","data-sid":st.id},
-        el("div",{class:"head"}, el("button",{class:"title",text:st.name,onclick:()=>openStreak(st.id)}), ctl),
-        st.kind==="number" ? numLine(st, tv) : null,
-        streakStatLine(st, dates),
-        strip(dates,p.id)));
+        el("div",{class:"head"}, el("button",{class:"title",text:st.name,onclick:()=>openStreak(st.id)}), trendBtn(st.name,()=>openTrends(streakSource(st.id))), ctl),
+        st.kind==="number" ? numLine(st, tv, show) : null,
+        streakStatLine(st, dates, show),
+        show.has("strip") ? strip(dates,p.id) : null));
     }
     box.append(card);
   }
@@ -835,12 +988,24 @@ function openStreak(sid){
     if (mine){
       const sel=wkSelect("stWkEdit", need);
       sel.addEventListener("change",()=>{ const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return; s2.wk=+sel.value||0; s2.u=now(); changed(); refreshG(); });
-      body.append(el("div",{class:"field"}, el("label",{for:"stWkEdit",text:"Streak counts"}), sel));
+      body.append(el("div",{class:"field"}, el("label",{for:"stWkEdit",text:"Streak goal"}), sel));
       if (st.kind==="number"){
         const wg=el("input",{type:"number",id:"stWg",inputmode:"decimal",min:"0",step:"any"}); if (wgOf(st)) wg.value=fmtNum(wgOf(st));
         wg.addEventListener("change",()=>{ const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return; const v=Math.max(0,+wg.value||0); if (wgOf(s2)!==v){ s2.wg=v; s2.u=now(); changed(); refreshG(); } });
         body.append(el("div",{class:"field"}, el("label",{for:"stWg",text:"Weekly goal"+(st.unit?" ("+st.unit+")":"")}), wg));
       }
+      const show=shownStats(st), box=el("div",{class:"statpick",id:"stShow"});
+      for (const [key,label,numOnly] of STATS){
+        if (numOnly && st.kind!=="number") continue;
+        const cb=el("input",{type:"checkbox","data-stat":key}); cb.checked=show.has(key);
+        cb.addEventListener("change",()=>{
+          const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return;
+          const on=[...box.querySelectorAll("input[data-stat]")].filter(x=>x.checked).map(x=>x.dataset.stat);
+          s2.show=on.length?on.join(","):"-"; s2.u=now(); changed();
+        });
+        box.append(el("label",{class:"toggle"}, cb, label));
+      }
+      body.append(el("div",{class:"field"}, el("label",{text:"Stats to show"}), box));
     }
     const list=el("div",{});
     const today=todayStr();
@@ -884,7 +1049,7 @@ $("#addStreakBtn").addEventListener("click",()=>{
       el("div",{class:"field"}, el("label",{for:"stName",text:"Name"}), name),
       el("div",{class:"field"}, el("label",{for:"stKind",text:"Track"}), kind),
       unitField,
-      el("div",{class:"field"}, el("label",{for:"stWk",text:"Streak counts"}), wk),
+      el("div",{class:"field"}, el("label",{for:"stWk",text:"Streak goal"}), wk),
       el("button",{class:"btn block",id:"stSave",text:"Add",onclick:()=>{
         const n=name.value.trim().slice(0,40); if(!n) return;
         const id=uid();
@@ -1344,7 +1509,7 @@ function merge(o){
   }
   for (const [id,s] of Object.entries(o.streaks||{})){
     if (!s || typeof s.name!=="string" || typeof s.owner!=="string") continue;
-    const ex=S.streaks[id], clean={owner:s.owner, name:s.name.slice(0,40), kind:s.kind==="number"?"number":"check", unit:String(s.unit||"").slice(0,16), wk:wkOf(s), wg:wgOf(s), t:+s.t||0, u:+s.u||0};
+    const ex=S.streaks[id], clean={owner:s.owner, name:s.name.slice(0,40), kind:s.kind==="number"?"number":"check", unit:String(s.unit||"").slice(0,16), wk:wkOf(s), wg:wgOf(s), show:/^(-|[a-z]{1,8}(,[a-z]{1,8}){0,15})$/.test(s.show)?s.show:"", t:+s.t||0, u:+s.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.streaks[id]=clean; dirty=true; }
   }
   for (const [k,r] of Object.entries(o.slog||{})){

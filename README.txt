@@ -79,6 +79,15 @@ USING IT
   - Number streaks show their average amount per week over the same window.
     Set a Weekly goal in the streak's sheet to get the "below goal" tag there
     too.
+  - Stats to show: in a streak's sheet, tick the stats that streak shows
+    (current streak, best streak, best weekly streak, this week, average days
+    per week, days since first log, the 14-day squares, and for number streaks
+    today's amount, total, daily average and amount per week).
+  - The chart button beside each streak (and beside Calendar log) opens
+    Trends and Heatmap. Trends shows a bar chart for the past week or month
+    (a bar per day), 6 months (a bar per week, with the weekly goal as a
+    dashed line) or 12 months (a bar per month). The chart's top is 125% of
+    its highest bar. Heatmap shows the last 12 months, a square per day.
   - Daily reminder: in Settings you can pick a mantra under "Mantra in the
     reminder"; it becomes the reminder's notification text. After changing it,
     delete the old reminder event in your calendar and add it again.
@@ -110,6 +119,10 @@ USING IT
     Link a log ties a box to your Calendar log or one of your streaks. The box
     then shows a small pill with its name and how many times it's been
     logged; tap the pill to see the dates.
+    Checking off a box marks that day on the calendar with a check badge in
+    the owner's color (several people's badges overlap side by side). Tapping
+    the day shows "Goal Completed: ...!" for the highest box finished that
+    day in each roadmap.
     Everyone can view everyone's roadmaps but only change their own in the
     app. As with names, this isn't a lock: the database has no logins, so it
     can't check who is who.

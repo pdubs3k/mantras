@@ -969,7 +969,7 @@ function drawLines(){
   for (const id of Object.keys(nodeH)){
     const n=S.tnodes[id]; if (!n || !n.p || !(n.p in nodeH)) continue;
     const p=S.tnodes[n.p], x1=p.x, y1=p.y+nodeH[n.p], x2=n.x, y2=n.y;
-    const m=(y1+y2)/2;
+    const m=y1+Math.min(35,(y2-y1)/2);
     const d = y2>y1+16 ? "M"+x1+" "+y1+"V"+m+"H"+x2+"V"+y2 : "M"+x1+" "+y1+"L"+x2+" "+y2;
     const path=document.createElementNS(SVGNS,"path"); path.setAttribute("d",d); svg.append(path);
   }
@@ -998,7 +998,8 @@ function showNode(id){
   const n=S.tnodes[id]; if (!n) return;
   const vp=$("#tvp"), W=vp.clientWidth, H=vp.clientHeight-64;
   const sx=n.x*tv.s+tv.tx, sy=n.y*tv.s+tv.ty, h=(nodeH[id]||48)*tv.s;
-  if (sx<40 || sx>W-40 || sy<20 || sy+h>H-20){ tv.tx=W/2-n.x*tv.s; tv.ty=H/2-(n.y+(nodeH[id]||48)/2)*tv.s; applyView(); }
+  const hw=NODE_W/2*tv.s;
+  if (sx-hw<12 || sx+hw>W-64 || sy<20 || sy+h>H-20){ tv.tx=W/2-n.x*tv.s; tv.ty=H/2-(n.y+(nodeH[id]||48)/2)*tv.s; applyView(); }
 }
 
 /* edit mode */

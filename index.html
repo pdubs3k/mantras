@@ -96,7 +96,10 @@ h3{font-size:1rem;margin:0}
 .gdone i:last-child{margin-left:0}
 .gdone svg{width:13px;height:13px}
 .goalrow{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 10px}
-.streak .title{border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:.95rem;flex:1}
+.goalrow>span:not(.cheers){min-width:0}
+.streak .title{border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:.95rem;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mstone{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 5px;border-radius:999px;background:var(--hi);color:var(--on-hi);font-size:.72rem;font-weight:800;line-height:1.2}
+.mstone svg{width:11px;height:11px}
 .streak .nums{font-size:.8rem;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;column-gap:12px;row-gap:1px}
 .streak .nums b{color:var(--text)}
 .strip{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:6px;max-width:340px}
@@ -131,6 +134,10 @@ textarea.mtxt,textarea.mtxt:focus{width:100%;min-height:0;border:0;border-bottom
 .editor{display:flex;flex-direction:column;gap:8px;flex:1}
 .toggle{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}
 .toggle input{width:20px;height:20px;accent-color:#fff}
+.statpick .toggle{flex-wrap:nowrap}
+.stag{margin-left:auto;flex:none;font-size:.68rem;font-weight:700;padding:1px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap}
+.stag.val{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}
+.toggle.off{opacity:.5}
 textarea,input[type=text],input[type=url],input[type=time],input[type=month],input[type=date],input[type=number],select{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:11px 12px;color:var(--text)}
 textarea{min-height:92px;resize:vertical}
 textarea:focus,input:focus,select:focus{outline:2px solid var(--hi);outline-offset:0;border-color:transparent}
@@ -212,6 +219,16 @@ body.tree-open nav.tabs{display:none}
 .tlink{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:6px;padding:3px 9px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.75rem;font-weight:600;line-height:1.3;opacity:.85;cursor:pointer;white-space:nowrap}
 .tlink span{overflow:hidden;text-overflow:ellipsis}
 .tlink svg{width:12px;height:12px;flex:none}
+.cheers{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:7px}
+.cheerers{display:flex;flex-direction:row-reverse}
+.cheerers i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;margin-left:-7px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.cheerers i:last-child{margin-left:0}
+.cheerers svg{width:13px;height:13px}
+.tcheer{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.75rem;font-weight:700;line-height:1.3;cursor:pointer;white-space:nowrap}
+.tcheer svg{width:13px;height:13px;flex:none}
+.tcheer.on{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}
+.tnode.root .tcheer.on{background:var(--on-hi);color:var(--hi);border-color:var(--on-hi)}
+.goalrow .cheers{margin:0 0 0 auto;flex:none}
 .tzoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .tzoom .icon-btn{box-shadow:var(--shadow)}
 #tact{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;
@@ -248,6 +265,10 @@ body.tree-open nav.tabs{display:none}
         <button class="name-btn" id="nameBtn" aria-label="Switch name"></button>
         <button class="icon-btn" id="openSettings1" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
+    </div>
+    <div class="card hidden" id="bkNudge">
+      <p style="margin:0 0 10px">It has been over a month since this phone saved a backup.</p>
+      <div class="row"><button class="btn small" id="bkNow">Save a backup</button><button class="btn small secondary" id="bkLater">Not now</button></div>
     </div>
 
     <div class="line">
@@ -386,6 +407,7 @@ body.tree-open nav.tabs{display:none}
         <button class="btn secondary" id="importBtn">Restore a backup</button>
         <input type="file" id="importFile" accept=".json,application/json,text/plain" class="hidden">
       </div>
+      <p class="hint" id="lastBackup" style="margin:8px 0 0"></p>
       <div class="field">
         <label for="startMonth">Calendar starts in</label>
         <input type="month" id="startMonth">
@@ -400,6 +422,7 @@ body.tree-open nav.tabs{display:none}
   <div class="tbar">
     <button class="icon-btn back" id="treeBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="ttl"><h2 id="treeTitle"></h2><div class="sub" id="treeOwner"></div></div>
+    <button class="icon-btn hidden" id="treeShareBtn" aria-label="Share this roadmap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0"/><path d="M17 8v6M14 11h6"/></svg></button>
     <button class="btn small" id="treeModeBtn">Edit</button>
   </div>
   <div class="tstage">
@@ -467,7 +490,7 @@ function randCode(n=32){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; const b
 function now(){ return Date.now(); }
 function blank(){
   return { me:"", start:DEFAULT_START, remTime:"20:00", remMantra:"", sync:null,
-    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, trees:{}, tnodes:{}, del:{} };
+    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, trees:{}, tnodes:{}, cheers:{}, del:{} };
 }
 let S;
 function load(){
@@ -653,7 +676,7 @@ function indexGoals(){
       if (!n.d) continue;
       const ds=ymd(new Date(n.d)), p=n.p && S.tnodes[n.p];
       if (p && p.d && ymd(new Date(p.d))===ds) continue;   // its parent was finished the same day
-      (goalsByDay[ds]||(goalsByDay[ds]=[])).push({pid:tr.owner, text:n.text, t:n.d});
+      (goalsByDay[ds]||(goalsByDay[ds]=[])).push({id:n.id, pid:doerOf(n), text:n.text, t:n.d});
     }
   }
   for (const l of Object.values(goalsByDay)) l.sort((a,b)=>a.t-b.t);
@@ -665,6 +688,39 @@ function goalBadges(ds){
   const box=el("span",{class:"gdone","aria-hidden":"true"});
   for (const id of ids){ const c=colorOf(id), i=el("i",{style:"background:"+c[0]+";color:"+c[1]}); i.innerHTML=CHECK_SVG; box.append(i); }
   return box;
+}
+/* cheers: anyone but the person who checked it off can cheer a finished box; key = box id + "_" + who cheered */
+const CLAP_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>';
+function cheersOf(nid){
+  const n=S.tnodes[nid]; if (!n || !n.d) return [];
+  return Object.values(S.cheers||{}).filter(c=>c && c.n===nid && c.t>0 && c.t>=n.d-600000 && S.people[c.by] && !S.del[c.by]).sort((a,b)=>a.t-b.t);
+}
+function canCheer(nid){ const n=S.tnodes[nid], tr=n && S.trees[n.tr]; return !!(n && n.d && !S.del[nid] && tr && !S.del[n.tr] && S.me && S.people[S.me] && doerOf(n)!==S.me); }
+function cheeredByMe(nid){ return cheersOf(nid).some(c=>c.by===S.me); }
+function toggleCheer(nid){
+  if (!canCheer(nid)) return;
+  const on=!cheeredByMe(nid), t=now();
+  S.cheers[nid+"_"+S.me]={n:nid, by:S.me, t:on?t:0, u:t};
+  changed();
+}
+// the cheer icons for a finished box, plus a cheer button for anyone who can cheer it
+function cheerRow(nid, inTree){
+  const list=cheersOf(nid), can=canCheer(nid);
+  if (!list.length && !can) return null;
+  const row=el("span",{class:"cheers"});
+  if (list.length){
+    const who=el("span",{class:"cheerers",role:"img","aria-label":"Cheered by "+list.map(c=>nameOf(c.by)).join(", ")});
+    for (const c of list){ const col=colorOf(c.by), i=el("i",{style:"background:"+col[0]+";color:"+col[1],title:nameOf(c.by)}); i.innerHTML=CLAP_SVG; who.append(i); }
+    row.append(who);
+  }
+  if (can){
+    const on=cheeredByMe(nid);
+    const b=el("button",{class:"tcheer"+(on?" on":""),type:"button","data-cheer":nid,"aria-pressed":on?"true":"false","aria-label":on?"Remove your cheer":"Cheer this goal"});
+    b.innerHTML=CLAP_SVG; b.append(el("span",{text:on?"Cheered":"Cheer"}));
+    if (!inTree) b.addEventListener("click",()=>toggleCheer(nid));
+    row.append(b);
+  }
+  return row;
 }
 function renderCalendar(){
   indexSlog(); indexGoals();
@@ -736,7 +792,7 @@ function renderSheet(){
   if (!openDate) return;
   const ds=openDate, box=$("#sheetEntries"); box.textContent="";
   indexGoals();
-  for (const g of (goalsByDay[ds]||[])) box.append(el("div",{class:"goalrow","data-pid":g.pid}, swatch(g.pid), el("span",{text:"Goal Completed: "+g.text.replace(/\s+/g," ").trim()+"!"})));
+  for (const g of (goalsByDay[ds]||[])){ const row=el("div",{class:"goalrow","data-pid":g.pid,"data-nid":g.id}, swatch(g.pid), el("span",{text:"Goal Completed: "+g.text.replace(/\s+/g," ").trim()+"!"})); const ch=cheerRow(g.id,false); if (ch) row.append(ch); box.append(row); }
   const ppl=livePeople().sort((a,b)=>(a.id===S.me?-1:b.id===S.me?1:0));
   for (const p of ppl){
     const mine=p.id===S.me, notes=notesOf(p.id,ds), sts=liveStreaks(p.id);
@@ -815,9 +871,30 @@ function statLine(dates, extra){
   return el("div",{class:"nums"}, item("Current streak:",runs(d=>dates.includes(d))), item("Best streak:",bestRun(dates)),
     item("Days since first log:",daysSince(dates)), extra?item("Total:",extra):null);
 }
+function highestLog(sid){ let h=0; for (const r of Object.values(S.slog)) if (r.s===sid && +r.v>h) h=+r.v; return h; }
+// this week so far against the same days of last week: amount for value streaks, days logged for done streaks
+function vsLastWeek(st){
+  const t=todayStr(), w0=weekOf(t), k=Math.round((Date.parse(t+"T12:00:00")-Date.parse(w0+"T12:00:00"))/86400000);
+  let a=0, b=0;
+  for (let i=0;i<=k;i++){ const d1=addDays(w0,i), d0=addDays(w0,i-7), v1=logVal(st.id,d1), v0=logVal(st.id,d0);
+    if (st.kind==="number"){ a+=+v1||0; b+=+v0||0; } else { a+=v1?1:0; b+=v0?1:0; } }
+  const diff=r1(a-b);
+  if (!diff) return "same";
+  const sg=diff>0?"+":"−";
+  if (st.kind==="number") return sg+fmtNum(Math.abs(diff))+(st.unit?" "+st.unit:"");
+  return sg+Math.abs(diff)+(Math.abs(diff)===1?" day logged":" days logged");
+}
+/* milestone badges: a daily streak at 7, 30 and 100 days in a row, a weekly one at 4, 12 and 52 weeks */
+const STAR_SVG='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.4 3.8 13.8l1-4.6L1.3 6l4.7-.5z"/></svg>';
+function milestoneBadge(n, wk){
+  const m=(wk ? [52,12,4] : [100,30,7]).find(x=>n>=x); if (!m) return null;
+  const txt=m+(wk ? " weeks" : " days");
+  const b=el("span",{class:"mstone",title:txt+" in a row","aria-label":"Milestone: "+txt+" in a row"}); b.innerHTML=STAR_SVG; b.append(el("span",{text:String(m)}));
+  return b;
+}
 /* stats a streak can show; the owner picks them in the streak's sheet (st.show, "" = the defaults) */
 const STATS=[["today","Amount today",1],["total","Total over days logged",1],["dayavg","Average per logged day",1],["wkamt","Amount per week",1],
-  ["cur","Current streak"],["best","Best streak (days)"],["bestwk","Best weekly streak"],["week","This week"],["avg","Average days per week"],["since","Days since first log"],["strip","Last 14 days"]];
+  ["cur","Current streak"],["best","Best streak (days)"],["bestwk","Best weekly streak"],["week","This week"],["avg","Average days per week"],["since","Days since first log"],["high","Highest value logged",1],["vslast","Change vs last week"],["life","Lifetime total"],["strip","Last 14 days"]];
 function shownStats(st){
   const v=typeof st.show==="string" ? st.show : "";
   if (v) return new Set(v==="-" ? [] : v.split(","));
@@ -835,6 +912,10 @@ function streakStatLine(st, dates, show){
     items.push(item("This week:", need ? n+" of "+need+(need===1?" day":" days") : n+(n===1?" day":" days"))); }
   if (show.has("avg")){ const a=weekAvg(st.id); if (a) items.push(item("Avg:", fmtNum(r1(a.logs))+(r1(a.logs)===1?" day a week":" days a week"), need && a.logs<need ? lowTag() : null)); }
   if (show.has("since")) items.push(item("Days since first log:", daysSince(dates)));
+  if (show.has("high") && st.kind==="number"){ const h=highestLog(st.id); items.push(item("Highest value logged:", h ? fmtNum(h)+(st.unit?" "+st.unit:"") : "–")); }
+  if (show.has("vslast")) items.push(item("Vs last week:", vsLastWeek(st)));
+  if (show.has("life")){ let tot=0; if (st.kind==="number") for (const r of Object.values(S.slog)) if (r.s===st.id && +r.v>0) tot+=+r.v;
+    items.push(item("Lifetime total:", st.kind==="number" ? fmtNum(Math.round(tot*100)/100)+(st.unit?" "+st.unit:"") : dates.length+(dates.length===1?" day logged":" days logged"))); }
   return items.length ? el("div",{class:"nums"}, ...items) : null;
 }
 /* ---------- trends and heatmap for one streak (or a person's calendar log) ---------- */
@@ -937,7 +1018,7 @@ function renderStreaks(){
     // the journal log itself is a streak too
     const ld=personLogDates(p.id);
     card.append(el("div",{class:"streak"},
-      el("div",{class:"head"}, el("button",{class:"title",text:"Calendar log",onclick:()=>openPersonLog(p.id)}), trendBtn("Calendar log",()=>openTrends(logSource(p.id)))),
+      el("div",{class:"head"}, el("button",{class:"title",onclick:()=>openPersonLog(p.id)}, el("span",{text:"Calendar log"}), milestoneBadge(runs(d=>ld.includes(d)),false)), trendBtn("Calendar log",()=>openTrends(logSource(p.id)))),
       statLine(ld), strip(ld,p.id)));
     for (const st of liveStreaks(p.id)){
       const dates=streakDates(st.id), today=todayStr(), tv=logVal(st.id,today), show=shownStats(st);
@@ -954,7 +1035,7 @@ function renderStreaks(){
         ctl= st.kind==="number" ? null : el("span",{class:"sub",text: tv?"Done today":""});
       }
       card.append(el("div",{class:"streak","data-sid":st.id},
-        el("div",{class:"head"}, el("button",{class:"title",text:st.name,onclick:()=>openStreak(st.id)}), trendBtn(st.name,()=>openTrends(streakSource(st.id))), ctl),
+        el("div",{class:"head"}, el("button",{class:"title",onclick:()=>openStreak(st.id)}, el("span",{text:st.name}), wkOf(st) ? milestoneBadge(weekRuns(dates,wkOf(st)).cur,true) : milestoneBadge(runs(d=>dates.includes(d)),false)), trendBtn(st.name,()=>openTrends(streakSource(st.id))), ctl),
         st.kind==="number" ? numLine(st, tv, show) : null,
         streakStatLine(st, dates, show),
         show.has("strip") ? strip(dates,p.id) : null));
@@ -998,14 +1079,15 @@ function openStreak(sid){
       }
       const show=shownStats(st), box=el("div",{class:"statpick",id:"stShow"});
       for (const [key,label,numOnly] of STATS){
-        if (numOnly && st.kind!=="number") continue;
-        const cb=el("input",{type:"checkbox","data-stat":key}); cb.checked=show.has(key);
+        const off=numOnly && st.kind!=="number";
+        const cb=el("input",{type:"checkbox","data-stat":key}); cb.checked=!off && show.has(key);
+        if (off) cb.disabled=true;
         cb.addEventListener("change",()=>{
           const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return;
-          const on=[...box.querySelectorAll("input[data-stat]")].filter(x=>x.checked).map(x=>x.dataset.stat);
+          const on=[...box.querySelectorAll("input[data-stat]")].filter(x=>x.checked && !x.disabled).map(x=>x.dataset.stat);
           s2.show=on.length?on.join(","):"-"; s2.u=now(); changed();
         });
-        box.append(el("label",{class:"toggle"}, cb, label));
+        box.append(el("label",{class:"toggle"+(off?" off":"")}, cb, el("span",{text:label}), el("span",{class:"stag"+(numOnly?" val":""),text:numOnly?"Value streaks":"All streaks"})));
       }
       body.append(el("div",{class:"field"}, el("label",{text:"Stats to show"}), box));
     }
@@ -1130,6 +1212,20 @@ function belowOf(nid){ const out=[], stack=[nid]; while (stack.length){ const k=
 function treeTitle(tid){ const r=treeRoot(tid); const s=r ? r.text.replace(/\s+/g," ").trim() : ""; return s.length>80 ? s.slice(0,79)+"…" : s; }
 function tombstoneTree(tid, t){ t=t||now(); S.del[tid]=t; for (const [id,n] of Object.entries(S.tnodes)) if (n.tr===tid && !S.del[id]) S.del[id]=t; }
 function ownsOpenTree(){ const tr=openTree && S.trees[openTree]; return !!(tr && S.me && tr.owner===S.me && !S.del[openTree]); }
+// a roadmap's owner plus anyone it's shared with; all of them can edit it, only the owner can share or delete it
+function sharedWith(tid){ const tr=S.trees[tid]; return tr ? Object.keys(tr.sh||{}).filter(id=>id!==tr.owner && S.people[id] && !S.del[id]).sort() : []; }
+function treeEditors(tid){ const tr=S.trees[tid]; return tr ? [tr.owner, ...sharedWith(tid)] : []; }
+function canEditTree(tid){ return !!(tid && S.trees[tid] && !S.del[tid] && S.me && treeEditors(tid).includes(S.me)); }
+function canEditOpenTree(){ return canEditTree(openTree); }
+// roadmaps a person owns or that are shared with them
+function treesFor(pid){ return liveTrees().filter(t=>treeEditors(t.id).includes(pid)); }
+function shareLabel(tid, pid){
+  const tr=S.trees[tid], sw=sharedWith(tid); if (!tr || !sw.length) return "";
+  if (tr.owner===pid) return "shared with "+sw.map(nameOf).join(", ");
+  return "shared by "+nameOf(tr.owner);
+}
+// who checked a box off (the owner, for boxes checked before roadmaps could be shared)
+function doerOf(n){ const tr=n && S.trees[n.tr]; if (!tr) return ""; return (n.db && treeEditors(n.tr).includes(n.db)) ? n.db : tr.owner; }
 
 /* lists */
 function renderRoadmapNotice(){ document.querySelectorAll(".rmNotice").forEach(e=>e.classList.toggle("hidden", !(treesBlocked && syncOn()))); }
@@ -1140,7 +1236,7 @@ function renderRoadmaps(){
     const ppl=livePeople().sort((a,b)=>(a.id===S.me?-1:b.id===S.me?1:0));
     if (!ppl.length){ box.append(el("p",{class:"sub",text:"No names yet."})); return; }
     for (const p of ppl){
-      const n=liveTrees(p.id).length;
+      const n=treesFor(p.id).length;
       box.append(el("button",{class:"pick rmp","data-pid":p.id,onclick:()=>{ rmPerson=p.id; show("rmperson"); }},
         el("span",{class:"rt"}, swatch(p.id), el("span",{text:p.name})),
         el("small",{text:n+" "+(n===1?"roadmap":"roadmaps")+(p.id===S.me?" · you":"")})));
@@ -1152,12 +1248,12 @@ function renderRoadmaps(){
     $("#rmPersonName").textContent=nameOf(rmPerson);
     $("#addTreeBtn").classList.toggle("hidden", !own);
     const box=$("#rmTrees"); box.textContent="";
-    const trees=liveTrees(rmPerson);
+    const trees=treesFor(rmPerson);
     if (!trees.length) box.append(el("p",{class:"sub",text:"No roadmaps yet."}));
     for (const t of trees){
       const n=treeNodes(t.id).length;
       box.append(el("button",{class:"pick rmp","data-tid":t.id,onclick:()=>openTreeView(t.id,false)},
-        el("span",{class:"rt",text:treeTitle(t.id)}), el("small",{text:n+" "+(n===1?"goal":"goals")})));
+        el("span",{class:"rt",text:treeTitle(t.id)}), el("small",{text:n+" "+(n===1?"goal":"goals")+(sharedWith(t.id).length?" · "+shareLabel(t.id,rmPerson):"")})));
     }
   }
 }
@@ -1187,7 +1283,7 @@ $("#addTreeBtn").addEventListener("click",()=>{
 /* one roadmap */
 function openTreeView(tid, edit){
   openTree=tid; selNode=null; gest=null;
-  const tr=S.trees[tid]; treeEdit=!!edit && !!tr && tr.owner===S.me;
+  treeEdit=!!edit && canEditTree(tid);
   document.body.classList.add("tree-open"); $("#treeView").classList.add("open");
   renderTree(); fitTree();
 }
@@ -1197,16 +1293,18 @@ function closeTree(){
   if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps();
 }
 $("#treeBack").addEventListener("click",closeTree);
-$("#treeModeBtn").addEventListener("click",()=>{ if (!ownsOpenTree()) return; treeEdit=!treeEdit; selNode=null; renderTree(); });
+$("#treeModeBtn").addEventListener("click",()=>{ if (!canEditOpenTree()) return; treeEdit=!treeEdit; selNode=null; renderTree(); });
 function renderTree(){
   if (!openTree) return;
   const tr=S.trees[openTree];
   if (!tr || S.del[openTree]){ closeTree(); return; }
-  const own=ownsOpenTree(); if (!own) treeEdit=false;
+  const own=canEditOpenTree(); if (!own) treeEdit=false;
   const nodes=treeNodes(openTree);
   if (!treeEdit || (selNode && !nodes.some(n=>n.id===selNode))) selNode=null;
   $("#treeTitle").textContent=treeTitle(openTree);
-  $("#treeOwner").textContent=nameOf(tr.owner)+(own?"":" · view only");
+  const shl=shareLabel(openTree, tr.owner);
+  $("#treeOwner").textContent=nameOf(tr.owner)+(shl?" · "+shl:"")+(own?"":" · view only");
+  $("#treeShareBtn").classList.toggle("hidden", !own || (!ownsOpenTree() && !sharedWith(openTree).length));
   $("#treeModeBtn").classList.toggle("hidden", !own);
   $("#treeModeBtn").textContent=treeEdit?"Done":"Edit";
   $("#tvp").classList.toggle("editing", treeEdit);
@@ -1224,6 +1322,7 @@ function renderTree(){
       b.append(el("span",{text:li.name+" · "+li.count}));
       d.append(b);
     }
+    if (n.d){ const ch=cheerRow(n.id,true); if (ch) d.append(ch); }
     const c=el("button",{class:"tchk"+(n.d?" on":"")+(own?"":" ro"),type:"button","data-chk":n.id,"aria-label":n.d?"Mark not done":"Mark done","aria-pressed":n.d?"true":"false"});
     if (!own) c.tabIndex=-1;
     c.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
@@ -1248,9 +1347,13 @@ function dueLabel(ds){
 function linkInfo(n){
   if (!n || !n.lk) return null;
   const tr=S.trees[n.tr]; if (!tr) return null;
-  if (n.lk==="log") return {name:"Calendar log", count:personLogDates(tr.owner).length, open:()=>openPersonLog(tr.owner)};
-  const st=S.streaks[n.lk]; if (!st || S.del[n.lk] || st.owner!==tr.owner) return null;
-  return {name:st.name, count:streakDates(n.lk).length, open:()=>openStreak(n.lk)};
+  const eds=treeEditors(n.tr), shared=eds.length>1, whose=pid=>shared ? nameOf(pid)+"'s " : "";
+  if (n.lk==="log" || n.lk.startsWith("log-")){
+    const pid=n.lk==="log" ? tr.owner : n.lk.slice(4); if (!eds.includes(pid)) return null;
+    return {name:shared ? whose(pid)+"calendar log" : "Calendar log", count:personLogDates(pid).length, open:()=>openPersonLog(pid)};
+  }
+  const st=S.streaks[n.lk]; if (!st || S.del[n.lk] || !eds.includes(st.owner)) return null;
+  return {name:whose(st.owner)+st.name, count:streakDates(n.lk).length, open:()=>openStreak(n.lk)};
 }
 function openLinked(id){ const li=linkInfo(S.tnodes[id]); if (li) li.open(); }
 function nodeMeta(n){
@@ -1313,13 +1416,13 @@ function renderTreeBar(){
     el("button",{class:"btn small secondary",id:"tLink",text:linkInfo(n)?"Linked":"Link a log",onclick:()=>editNodeLink(selNode)}),
     el("button",{class:"btn small secondary",id:"tDue",text:n.due?"B"+dueLabel(n.due).slice(1):"Target date",onclick:()=>editNodeDue(selNode)}), add,
     n.p ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete",onclick:()=>deleteNode(selNode)})
-        : el("button",{class:"btn small danger",id:"tDelete",text:"Delete roadmap",onclick:deleteTree}));
+        : ownsOpenTree() ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete roadmap",onclick:deleteTree}) : null);
 }
 function addChild(pid){
-  if (!ownsOpenTree()) return;
+  if (!canEditOpenTree()) return;
   if (kidsOf(pid).length>=MAX_CHILDREN) return;
   textSheet("New subgroup","Goal","","Add",v=>{
-    const p=S.tnodes[pid]; if (!p || S.del[pid] || !ownsOpenTree() || kidsOf(pid).length>=MAX_CHILDREN){ closeG(); return; }
+    const p=S.tnodes[pid]; if (!p || S.del[pid] || !canEditOpenTree() || kidsOf(pid).length>=MAX_CHILDREN){ closeG(); return; }
     const sib=kidsOf(pid), y=p.y+(nodeH[pid]||48)+70;
     let x=p.x;
     for (const k of [0,1,-1,2,-2,3,-3,4,-4]){ const cx=p.x+k*(NODE_W+24); if (!sib.some(s=>Math.abs(s.x-cx)<NODE_W && Math.abs(s.y-y)<80)){ x=cx; break; } }
@@ -1328,44 +1431,44 @@ function addChild(pid){
   });
 }
 function toggleDone(id){
-  const n=S.tnodes[id]; if (!n || S.del[id] || !ownsOpenTree()) return;
+  const n=S.tnodes[id]; if (!n || S.del[id] || !canEditOpenTree()) return;
   const t=now();
-  if (!n.d){ for (const k of [id, ...belowOf(id)]){ const m=S.tnodes[k]; if (m && !m.d){ m.d=t; m.u=t; } } }
+  if (!n.d){ for (const k of [id, ...belowOf(id)]){ const m=S.tnodes[k]; if (m && !m.d){ m.d=t; m.db=S.me; m.u=t; } } }
   else {
-    n.d=0; n.u=t;
+    n.d=0; n.db=""; n.u=t;
     // a box can't stay checked off while something under it is open again
-    let p=n.p; while (p){ const m=S.tnodes[p]; if (!m || S.del[p]) break; if (m.d){ m.d=0; m.u=t; } p=m.p; }
+    let p=n.p; while (p){ const m=S.tnodes[p]; if (!m || S.del[p]) break; if (m.d){ m.d=0; m.db=""; m.u=t; } p=m.p; }
   }
   changed();
 }
 function editNodeText(id){
-  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  const n0=S.tnodes[id]; if (!n0 || !canEditOpenTree()) return;
   textSheet(n0.p?"Edit goal":"Edit ultimate goal","Goal",n0.text,"Save",v=>{
-    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && n.text!==v){ n.text=v; n.u=now(); }
+    const n=S.tnodes[id]; if (n && !S.del[id] && canEditOpenTree() && n.text!==v){ n.text=v; n.u=now(); }
     closeG(); changed();
   });
 }
 function editNodeLink(id){
-  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  const n0=S.tnodes[id]; if (!n0 || !canEditOpenTree()) return;
   const set=v=>{
-    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && (n.lk||"")!==v){ n.lk=v; n.u=now(); }
+    const n=S.tnodes[id]; if (n && !S.del[id] && canEditOpenTree() && (n.lk||"")!==v){ n.lk=v; n.u=now(); }
     closeG(); changed();
   };
   openG("Link a log", body=>{
     const n=S.tnodes[id]; if (!n){ closeG(); return; }
-    const owner=S.trees[n.tr].owner, cur=linkInfo(n)?n.lk:"";
+    const owner=S.me, logVal=S.trees[n.tr].owner===S.me ? "log" : "log-"+S.me, cur=linkInfo(n)?n.lk:"";
     body.append(el("p",{class:"sub",text:"The box shows how many times you've logged it. Tap the count on the box to see the dates."}));
     const opt=(val,name,count)=>el("button",{class:"pick rmp"+(cur===val?" current":""),"data-lk":val,"aria-pressed":cur===val?"true":"false",onclick:()=>set(val)},
       el("span",{class:"rt",text:name}), el("small",{text:count+" "+(count===1?"log":"logs")}));
-    body.append(opt("log","Calendar log",personLogDates(owner).length));
+    body.append(opt(logVal,"Calendar log",personLogDates(owner).length));
     for (const st of liveStreaks(owner)) body.append(opt(st.id,st.name,streakDates(st.id).length));
     if (cur) body.append(el("button",{class:"btn secondary block",id:"tLinkClear",style:"margin-top:6px",text:"Remove link",onclick:()=>set("")}));
   });
 }
 function editNodeDue(id){
-  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  const n0=S.tnodes[id]; if (!n0 || !canEditOpenTree()) return;
   const save=v=>{
-    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && (n.due||"")!==v){ n.due=v; n.u=now(); }
+    const n=S.tnodes[id]; if (n && !S.del[id] && canEditOpenTree() && (n.due||"")!==v){ n.due=v; n.u=now(); }
     closeG(); changed();
   };
   let draft=n0.due||"";
@@ -1379,12 +1482,36 @@ function editNodeDue(id){
   });
 }
 function deleteNode(id){
-  if (!ownsOpenTree()) return;
+  if (!canEditOpenTree()) return;
   const below=belowOf(id);
   if (!confirm(below.length ? "Delete this box and the "+below.length+" below it?" : "Delete this box?")) return;
   const t=now(); S.del[id]=t; for (const b of below) S.del[b]=t;
   selNode=null; changed();
 }
+function openShareSheet(){
+  const tid=openTree; if (!canEditTree(tid)) return;
+  const tr=S.trees[tid];
+  openG("Share roadmap", body=>{
+    if (!S.trees[tid] || S.del[tid] || !canEditTree(tid)){ closeG(); return; }
+    if (tr.owner!==S.me){
+      body.append(el("p",{class:"sub",text:nameOf(tr.owner)+" shared this roadmap with you, so you can both edit it and check off its boxes."}),
+        el("button",{class:"btn secondary block",id:"tLeave",text:"Leave roadmap",onclick:()=>{
+          if (!confirm("Leave this roadmap? You won't be able to edit it unless "+nameOf(tr.owner)+" shares it again.")) return;
+          const sh=Object.assign({},tr.sh||{}); delete sh[S.me]; tr.sh=sh; tr.u=now(); treeEdit=false; selNode=null; closeG(); changed(); }}));
+      return;
+    }
+    const others=livePeople().filter(p=>p.id!==S.me);
+    body.append(el("p",{class:"sub",text:"People you share with can edit this roadmap and check off its boxes. It shows in their list too. Only you can delete it."}));
+    if (!others.length) body.append(el("p",{class:"sub",text:"Add a friend's name in Settings first."}));
+    for (const p of others){
+      const on=!!(tr.sh||{})[p.id];
+      body.append(el("button",{class:"pick rmp"+(on?" current":""),"data-share":p.id,"aria-pressed":on?"true":"false",onclick:()=>{
+          const sh=Object.assign({},tr.sh||{}); if (on) delete sh[p.id]; else sh[p.id]=now(); tr.sh=sh; tr.u=now(); changed(); }},
+        el("span",{class:"rt"}, swatch(p.id), el("span",{text:p.name})), el("small",{text:on?"Shared · tap to stop":"Tap to share"})));
+    }
+  });
+}
+$("#treeShareBtn").addEventListener("click",openShareSheet);
 function deleteTree(){
   if (!ownsOpenTree()) return;
   if (!confirm("Delete this roadmap?")) return;
@@ -1409,10 +1536,12 @@ tvp.addEventListener("pointerdown",e=>{
   if (ptrs.size===1){
     const ck=e.target.closest && e.target.closest(".tchk");
     const lk=e.target.closest && e.target.closest(".tlink");
+    const cr=e.target.closest && e.target.closest(".tcheer");
     const nd=e.target.closest && e.target.closest(".tnode");
-    if (lk && S.tnodes[lk.dataset.lnk]) gest={kind:"lnk", id:lk.dataset.lnk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
-    else if (ck && ownsOpenTree() && S.tnodes[ck.dataset.chk]) gest={kind:"chk", id:ck.dataset.chk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
-    else if (nd && treeEdit && ownsOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
+    if (cr && S.tnodes[cr.dataset.cheer]) gest={kind:"cheer", id:cr.dataset.cheer, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    else if (lk && S.tnodes[lk.dataset.lnk]) gest={kind:"lnk", id:lk.dataset.lnk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    else if (ck && canEditOpenTree() && S.tnodes[ck.dataset.chk]) gest={kind:"chk", id:ck.dataset.chk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    else if (nd && treeEdit && canEditOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
     else gest={kind:"pan", sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
   } else if (ptrs.size===2){ commitDrag(); startPinch(); }
   e.preventDefault();
@@ -1426,7 +1555,7 @@ tvp.addEventListener("pointermove",e=>{
     const [a,b]=[...ptrs.values()], mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
     const s=clampS(gest.s0*dist(a,b)/gest.d0), wx=(gest.mx-gest.tx0)/gest.s0, wy=(gest.my-gest.ty0)/gest.s0;
     tv={s, tx:mx-wx*s, ty:my-wy*s}; applyView();
-  } else if (gest.kind==="chk" || gest.kind==="lnk"){
+  } else if (gest.kind==="chk" || gest.kind==="lnk" || gest.kind==="cheer"){
     if (Math.abs(p.x-gest.sx)+Math.abs(p.y-gest.sy)>5){ gest.kind="pan"; gest.moved=true; }
   }
   if (gest.kind==="pan"){
@@ -1455,6 +1584,7 @@ function ptrEnd(e){
   const g=gest;
   if (g.kind==="chk"){ gest=null; toggleDone(g.id); return; }
   if (g.kind==="lnk"){ gest=null; openLinked(g.id); return; }
+  if (g.kind==="cheer"){ gest=null; toggleCheer(g.id); return; }
   if (g.kind==="node"){
     if (g.moved){ commitDrag(); return; }
     gest=null;
@@ -1467,7 +1597,8 @@ function ptrEnd(e){
 tvp.addEventListener("pointerup",ptrEnd);
 // keyboard: Enter or Space on a check (taps are handled by the pointer code above)
 tvp.addEventListener("click",e=>{ if (e.detail!==0) return; const ck=e.target.closest && e.target.closest(".tchk"); if (ck) toggleDone(ck.dataset.chk);
-  const lk=e.target.closest && e.target.closest(".tlink"); if (lk) openLinked(lk.dataset.lnk); });
+  const lk=e.target.closest && e.target.closest(".tlink"); if (lk) openLinked(lk.dataset.lnk);
+  const cr=e.target.closest && e.target.closest(".tcheer"); if (cr) toggleCheer(cr.dataset.cheer); });
 tvp.addEventListener("pointercancel",ptrEnd);
 tvp.addEventListener("wheel",e=>{
   e.preventDefault();
@@ -1521,14 +1652,20 @@ function merge(o){
   }
   for (const [id,t] of Object.entries(o.trees||{})){
     if (!t || typeof t.owner!=="string") continue;
-    const ex=S.trees[id], clean={owner:t.owner, t:+t.t||0, u:+t.u||0};
+    const sh={}; if (t.sh && typeof t.sh==="object") for (const [k,v] of Object.entries(t.sh)) if (/^[\w-]{1,40}$/.test(k) && v) sh[k]=+v||1;
+    const ex=S.trees[id], clean={owner:t.owner, sh, t:+t.t||0, u:+t.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.trees[id]=clean; dirty=true; }
   }
   for (const [id,n] of Object.entries(o.tnodes||{})){
     if (!n || typeof n.tr!=="string" || typeof n.text!=="string") continue;
     if (gest && gest.kind==="node" && gest.id===id) continue;   // a box being dragged right now
-    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", lk:/^[\w-]{1,40}$/.test(n.lk)?n.lk:"", u:+n.u||0};
+    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, db:/^[\w-]{1,40}$/.test(n.db)?n.db:"", due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", lk:/^[\w-]{1,41}$/.test(n.lk)?n.lk:"", u:+n.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
+  }
+  for (const [id,c] of Object.entries(o.cheers||{})){
+    if (!c || !/^[\w-]{1,40}$/.test(c.n) || !/^[\w-]{1,40}$/.test(c.by) || id!==c.n+"_"+c.by) continue;
+    const ex=S.cheers[id], clean={n:c.n, by:c.by, t:+c.t||0, u:+c.u||0};
+    if (!ex || clean.u>(ex.u||0)){ S.cheers[id]=clean; dirty=true; }
   }
   return {wins, mantras, dirty};
 }
@@ -1594,7 +1731,7 @@ function remoteAsExport(){
     (entries[r.d]||(entries[r.d]=[])).push({id, by:r.by, text:r.text, t:r.t, u:r.u});
   }
   return {entries, mantras:Object.entries(remote.mantras||{}).map(([id,m])=>Object.assign({id},m)),
-    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}, trees:remote.trees||{}, tnodes:remote.tnodes||{}};
+    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}, trees:remote.trees||{}, tnodes:remote.tnodes||{}, cheers:remote.cheers||{}};
 }
 // Send anything this phone has that the shared journal doesn't (or has an older copy of).
 function diffUp(){
@@ -1608,8 +1745,10 @@ function diffUp(){
   for (const [id,s] of Object.entries(S.streaks)){ const r=rs[id]; if (!r || (r.u||0)<(s.u||0)) up["streaks/"+id]=s; }
   for (const [k,l] of Object.entries(S.slog)){ const r=rl[k]; if (!r || (r.u||0)<(l.u||0)) up["slog/"+k]=l; }
   const rt=R.trees||{}, rn=R.tnodes||{};
-  for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, t:t.t||0, u:t.u||0}; }
-  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, due:n.due||"", lk:n.lk||"", u:n.u||0}; }
+  for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, sh:t.sh&&Object.keys(t.sh).length?t.sh:null, t:t.t||0, u:t.u||0}; }
+  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, db:n.db||"", due:n.due||"", lk:n.lk||"", u:n.u||0}; }
+  const rc=R.cheers||{};
+  for (const [id,c] of Object.entries(S.cheers||{})){ const r=rc[id]; if (!r || (r.u||0)<(c.u||0)) up["cheers/"+id]={n:c.n, by:c.by, t:+c.t||0, u:c.u||0}; }
   return up;
 }
 // false = the database rules refused it
@@ -1626,7 +1765,7 @@ async function pushMissing(){
   const all=diffUp(); if (!Object.keys(all).length){ pendingName=false; return; }
   // Roadmaps go up separately, so a database without the roadmap rules yet still syncs everything else.
   const core={}, rm={};
-  for (const [k,v] of Object.entries(all)) (/^(trees|tnodes)\//.test(k) ? rm : core)[k]=v;
+  for (const [k,v] of Object.entries(all)) (/^(trees|tnodes|cheers)\//.test(k) ? rm : core)[k]=v;
   pushing=true;
   try{
     if (Object.keys(core).length){
@@ -1683,7 +1822,7 @@ function renderSettings(){
   $("#myName").value=S.me?nameOf(S.me):""; $("#startMonth").value=S.start; $("#remTime").value=S.remTime||"20:00";
   editingNames=false; renderNameList();
   renderRemMantra();
-  renderSyncCard();
+  renderSyncCard(); renderBackupInfo();
 }
 $("#myName").addEventListener("change",e=>{
   const n=e.target.value.trim().slice(0,24); if(!n) return;
@@ -1746,17 +1885,30 @@ $("#gcalBtn").addEventListener("click",()=>{
 /* ---------- backup ---------- */
 function exportObj(){
   return {app:APP_ID, v:2, exported:new Date().toISOString(), from:{id:S.me, name:S.me?nameOf(S.me):""},
-    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, trees:S.trees, tnodes:S.tnodes, del:S.del};
+    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, trees:S.trees, tnodes:S.tnodes, cheers:S.cheers, del:S.del};
 }
 function exportName(){ return "mantras-backup-"+todayStr()+".json"; }
-$("#exportBtn").addEventListener("click", async ()=>{
+async function saveBackup(){
   const text=JSON.stringify(exportObj());
+  const done=()=>{ S.lastBackup=now(); save(); renderBackupInfo(); };
   try{
     const file=new File([text], exportName(), {type:"application/json"});
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"mantras backup"}); return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"mantras backup"}); done(); return; }
   }catch(e){ if (e && e.name==="AbortError") return; }
-  download(exportName(), text, "application/json"); toast("Backup saved");
-});
+  download(exportName(), text, "application/json"); done(); toast("Backup saved");
+}
+$("#exportBtn").addEventListener("click", saveBackup);
+/* a reminder on the calendar when this phone hasn't saved a backup for a month */
+const MONTH_MS=30*86400000;
+function hasData(){ return Object.keys(S.entries).some(d=>liveEntries(d).length) || liveStreaks().length>0 || liveTrees().length>0; }
+function renderBackupInfo(){
+  const lb=$("#lastBackup"); if (lb) lb.textContent="Last backup on this phone: "+(S.lastBackup ? new Date(S.lastBackup).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "never");
+  if (!S.bkBase && hasData()){ S.bkBase=now(); save(); }
+  const since=Math.max(+S.lastBackup||0, +S.bkBase||0, +S.bkSnooze||0);
+  $("#bkNudge").classList.toggle("hidden", !(S.bkBase && hasData() && now()-since>MONTH_MS));
+}
+$("#bkNow").addEventListener("click", saveBackup);
+$("#bkLater").addEventListener("click",()=>{ S.bkSnooze=now()-MONTH_MS+7*86400000; save(); renderBackupInfo(); });
 $("#importBtn").addEventListener("click",()=>$("#importFile").click());
 $("#importFile").addEventListener("change", async e=>{ const f=e.target.files[0]; if(!f) return; importText(await f.text()); e.target.value=""; });
 function importText(text){
@@ -1778,7 +1930,7 @@ $("#wipeBtn").addEventListener("click",()=>{
 /* ---------- boot ---------- */
 // if this phone's name was removed (here or on another phone), ask for a name again
 function checkMe(){ if (S.me && S.del[S.me]){ S.me=""; save(); if (!$("#picker").classList.contains("open")) openPicker(); } }
-function renderAll(){ checkMe(); renderCalendar(); renderMantras(); renderSheet(); if (curView==="streaks") renderStreaks();
+function renderAll(){ checkMe(); renderCalendar(); renderBackupInfo(); renderMantras(); renderSheet(); if (curView==="streaks") renderStreaks();
   if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps(); if (openTree && !gest) renderTree(); refreshG(); if ($("#picker").classList.contains("open")) renderPicker(); if (curView==="settings") renderNameList(); setStatus(); }
 // For updates arriving from the other phone: don't disturb a mantra being edited or a form being filled in.
 function softRender(){

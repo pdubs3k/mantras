@@ -50,6 +50,12 @@
             ".write": "$code.length >= 32 && newData.exists() && (!data.exists() || data.child('tr').val() == newData.child('tr').val())",
             ".validate": "newData.child('tr').isString() && newData.child('p').isString() && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('u').isNumber()"
           }
+        },
+        "cheers": {
+          "$id": {
+            ".write": "$code.length >= 32 && newData.exists() && (!data.exists() || (data.child('by').val() == newData.child('by').val() && data.child('n').val() == newData.child('n').val()))",
+            ".validate": "newData.child('n').isString() && newData.child('by').isString() && newData.child('by').val().length <= 40 && newData.child('t').isNumber() && newData.child('u').isNumber()"
+          }
         }
       }
     }

@@ -779,7 +779,7 @@ async function padSubmit(){
 }
 function padError(msg){
   const h=$("#padHint"); h.textContent=msg; h.classList.add("bad"); padGrid.classList.add("bad");
-  clearTimeout(padErrT); padErrT=setTimeout(()=>{ if (padGrid.classList.contains("bad")) padClear(); }, 1100);
+  clearTimeout(padErrT); padErrT=setTimeout(()=>{ if (padGrid.classList.contains("bad")) padClear(); h.classList.remove("bad"); }, 1100);
 }
 function padShow(o){
   padOpt=o; padClear();

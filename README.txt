@@ -9,9 +9,10 @@ ALREADY UPLOADED THE OLD VERSION? UPDATE IT
      the old ones. Then "Commit changes". If font-italic.woff2 is there from
      an earlier update, it's no longer used and can be deleted or left.
   3. In Firebase: Realtime Database > Rules tab. Replace everything with the
-     new firebase-rules.json and tap Publish. Goal roadmaps, cheers and
-     phone notifications need the December 2026 rules to sync; until then they stay on the phone that
-     made them and everything else keeps syncing.
+     new firebase-rules.json and tap Publish. Goal roadmaps, cheers and phone
+     notifications need the December 2026 rules; until then roadmaps and
+     cheers stay on the phone that made them, notifications can't be turned
+     on, and everything else keeps syncing.
   4. Wait a minute, then fully close and reopen the app on each phone,
      twice if needed. Your saved logs and sync carry over.
   If the old version still shows: make sure the files on GitHub are the new

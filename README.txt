@@ -69,6 +69,16 @@ USING IT
     since first log. Number streaks also show "X today, Y/Z total, A average":
     today's amount, everything logged so far over the number of days logged,
     and the average per logged day.
+  - Weekly streaks: "Streak counts" (when adding a streak, or in the streak's
+    sheet) can be "Days in a row" or "Weeks with N days logged". Weeks run
+    Sunday to Saturday like the calendar. A week counts once it has N logged
+    days; this week joins the streak as soon as it gets there, and until then
+    the streak counts back from last week. Weekly streaks also show the
+    average days logged per week over the last 4 full weeks (fewer for a new
+    streak) with a small "below goal" tag when it's under N.
+  - Number streaks show their average amount per week over the same window.
+    Set a Weekly goal in the streak's sheet to get the "below goal" tag there
+    too.
   - Daily reminder: in Settings you can pick a mantra under "Mantra in the
     reminder"; it becomes the reminder's notification text. After changing it,
     delete the old reminder event in your calendar and add it again.
@@ -97,6 +107,9 @@ USING IT
     "3 of 5 done", so the top box shows progress on the whole roadmap. In edit
     mode, Target date sets an optional finish-by date that shows on the box
     and turns faint once it has passed.
+    Link a log ties a box to your Calendar log or one of your streaks. The box
+    then shows a small pill with its name and how many times it's been
+    logged; tap the pill to see the dates.
     Everyone can view everyone's roadmaps but only change their own in the
     app. As with names, this isn't a lock: the database has no logins, so it
     can't check who is who.

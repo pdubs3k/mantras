@@ -92,6 +92,9 @@ h3{font-size:1rem;margin:0}
 .histrow button{border:0;background:none;padding:4px 6px;text-decoration:underline}
 .statgrid{display:flex;gap:16px;margin:6px 0 10px;font-size:.9rem;color:var(--muted)}
 .statgrid b{display:block;font-size:1.4rem;color:var(--text)}
+.low{display:inline-block;margin-left:5px;padding:0 6px;border:1px solid var(--line);border-radius:999px;font-size:.72rem;font-weight:600;color:var(--muted);vertical-align:1px}
+.avgline{font-size:.9rem;color:var(--muted);margin:-4px 0 10px}
+.avgline b{color:var(--text)}
 /* Mantras */
 .mantra-list{list-style:none;margin:18px 0 0;padding:0 5%}
 .mantra-list.hidden{display:none}
@@ -153,6 +156,7 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
 .rmp{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .rmp .rt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rmp small{font-size:.82rem;font-weight:500;color:var(--muted);flex:0 0 auto}
+.pick.current small{color:var(--on-hi)}
 .icon-btn.back svg{width:20px;height:20px}
 #treeView{position:fixed;inset:0;background:var(--bg);z-index:35;display:none;flex-direction:column}
 #treeView.open{display:flex}
@@ -182,6 +186,9 @@ body.tree-open nav.tabs{display:none}
 .tnode.done .ttxt{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
 .tmeta{display:block;margin-top:4px;font-size:.75rem;font-weight:600;line-height:1.3;opacity:.8}
 .tdue.past{opacity:.5}
+.tlink{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:6px;padding:3px 9px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.75rem;font-weight:600;line-height:1.3;opacity:.85;cursor:pointer;white-space:nowrap}
+.tlink span{overflow:hidden;text-overflow:ellipsis}
+.tlink svg{width:12px;height:12px;flex:none}
 .tzoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .tzoom .icon-btn{box-shadow:var(--shadow)}
 #tact{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;
@@ -497,6 +504,39 @@ function bestRun(dates){
   for (const d of s){ run = (prev && addDays(prev,1)===d) ? run+1 : 1; best=Math.max(best,run); prev=d; }
   return best;
 }
+/* weekly streaks: weeks start on Sunday, like the calendar. A week counts once it has at least
+   st.wk days logged; the current run ends this week, or last week while this week isn't there yet. */
+function weekOf(ds){ const [y,m,d]=ds.split("-").map(Number); return addDays(ds, -new Date(y,m-1,d,12).getDay()); }
+function weekRuns(dates, need){
+  const c={}; for (const d of new Set(dates)){ const w=weekOf(d); c[w]=(c[w]||0)+1; }
+  const ok=w=>(c[w]||0)>=need, thisW=weekOf(todayStr());
+  let w=thisW, cur=0; if (!ok(w)) w=addDays(w,-7);
+  while (ok(w)){ cur++; w=addDays(w,-7); }
+  let best=0, run=0, prev=null;
+  for (const k of Object.keys(c).filter(ok).sort()){ run=(prev && addDays(prev,7)===k)?run+1:1; best=Math.max(best,run); prev=k; }
+  return {cur, best, thisWeek:c[thisW]||0};
+}
+const weeks = n => n+" "+(n===1?"week":"weeks");
+const wkOf = st => Math.min(7, Math.max(0, Math.round(+(st && st.wk)||0)));
+function wkSelect(id, val){
+  const sel=el("select",{id}, el("option",{value:"0",text:"Days in a row"}));
+  for (let i=1;i<=7;i++) sel.append(el("option",{value:String(i),text:"Weeks with "+i+(i===1?" day":" days")+" logged"}));
+  sel.value=String(val||0); return sel;
+}
+/* averages per week over the last 4 full weeks (Sunday to Saturday, not counting this one),
+   or fewer if the streak is newer; with no full week yet, this week alone */
+function weekAvg(sid){
+  const recs=Object.values(S.slog).filter(r=>r.s===sid && +r.v>0); if (!recs.length) return null;
+  const W0=weekOf(todayStr()), first=weekOf(recs.map(r=>r.d).sort()[0]);
+  let start=addDays(W0,-28), end=W0; if (first>start) start=first;
+  if (start>=end){ start=W0; end=addDays(W0,7); }
+  const n=Math.max(1, Math.round((Date.parse(end+"T12:00:00")-Date.parse(start+"T12:00:00"))/604800000));
+  let logs=0, total=0; for (const r of recs) if (r.d>=start && r.d<end && r.d<=todayStr()){ logs++; total+=+r.v; }
+  return {logs:logs/n, total:total/n, weeks:n};
+}
+const r1 = v => Math.round(v*10)/10;
+const wgOf = st => { const v=+(st && st.wg); return Number.isFinite(v) && v>0 ? Math.min(v,1e9) : 0; };
+const lowTag = () => el("span",{class:"low",text:"below goal"});
 function personLogDates(pid){ return Object.entries(S.entries).filter(([d,l])=>l.some(e=>e.by===pid && !S.del[e.id])).map(([d])=>d); }
 function streakDates(sid){ return Object.values(S.slog).filter(r=>r.s===sid && +r.v>0).map(r=>r.d); }
 
@@ -712,12 +752,24 @@ function numLine(st, tv){ // "X today, Y/Z total, A average" for number streaks
   const vals=Object.values(S.slog).filter(r=>r.s===st.id && +r.v>0).map(r=>+r.v);
   const total=vals.reduce((a,v)=>a+v,0), days=vals.length, avg=days?Math.round(total/days*10)/10:0, u=st.unit?" "+st.unit:"";
   const b=t=>el("b",{text:t});
-  return el("div",{class:"numsum"}, b(fmtNum(+tv||0)+u)," today, ",b(fmtNum(total)+u+"/"+days+" "+(days===1?"day":"days"))," total, ",b(fmtNum(avg)+u)," average");
+  const a=weekAvg(st.id), g=wgOf(st);
+  return el("div",{class:"numsum"}, b(fmtNum(+tv||0)+u)," today, ",b(fmtNum(total)+u+"/"+days+" "+(days===1?"day":"days"))," total, ",b(fmtNum(avg)+u)," average",
+    a ? el("span",{class:"wavg"},", ",b(fmtNum(r1(a.total))+u)," a week"+(g?" (goal "+fmtNum(g)+u+")":""), g && a.total<g ? lowTag() : null) : null);
 }
 function statLine(dates, extra){
   const item=(label,val)=>el("span",{},label+" ",el("b",{text:String(val)}));
   return el("div",{class:"nums"}, item("Current streak:",runs(d=>dates.includes(d))), item("Best streak:",bestRun(dates)),
     item("Days since first log:",daysSince(dates)), extra?item("Total:",extra):null);
+}
+function streakStatLine(st, dates){
+  const need=wkOf(st); if (!need) return statLine(dates);
+  const r=weekRuns(dates, need), item=(label,val)=>el("span",{},label+" ",el("b",{text:String(val)}));
+  return el("div",{class:"nums"}, item("Current streak:",weeks(r.cur)), item("Best streak:",weeks(r.best)),
+    item("This week:",r.thisWeek+" of "+need+(need===1?" day":" days")), avgItem(st, need), item("Days since first log:",daysSince(dates)));
+}
+function avgItem(st, need){
+  const a=weekAvg(st.id); if (!a) return null;
+  return el("span",{class:"avg"},"Avg: ",el("b",{text:fmtNum(r1(a.logs))+" days a week"}), a.logs<need?lowTag():null);
 }
 function fmtNum(v){ return Number.isInteger(v)?String(v):String(Math.round(v*100)/100); }
 function renderStreaks(){
@@ -749,7 +801,7 @@ function renderStreaks(){
       card.append(el("div",{class:"streak","data-sid":st.id},
         el("div",{class:"head"}, el("button",{class:"title",text:st.name,onclick:()=>openStreak(st.id)}), ctl),
         st.kind==="number" ? numLine(st, tv) : null,
-        statLine(dates),
+        streakStatLine(st, dates),
         strip(dates,p.id)));
     }
     box.append(card);
@@ -761,10 +813,35 @@ function openStreak(sid){
     const st=S.streaks[sid]; if (!st || S.del[sid]){ closeG(); return; }
     const mine=st.owner===S.me, dates=streakDates(sid);
     body.append(el("p",{class:"sub",text:nameOf(st.owner)+(st.kind==="number"?" · "+(st.unit||"number"):" · done / not done")}));
-    body.append(el("div",{class:"statgrid"},
+    const need=wkOf(st);
+    if (need){ const r=weekRuns(dates, need);
+      body.append(el("div",{class:"statgrid"},
+        el("div",{}, el("b",{text:String(r.cur)}),r.cur===1?"week now":"weeks now"),
+        el("div",{}, el("b",{text:String(r.best)}),"best weeks"),
+        el("div",{}, el("b",{text:r.thisWeek+"/"+need}),"this week"),
+        el("div",{}, el("b",{text:String(dates.length)}),"days")));
+    } else body.append(el("div",{class:"statgrid"},
       el("div",{}, el("b",{text:String(runs(d=>dates.includes(d)))}),"current"),
       el("div",{}, el("b",{text:String(bestRun(dates))}),"best"),
       el("div",{}, el("b",{text:String(dates.length)}),"days")));
+    { const a=weekAvg(sid), g=wgOf(st), u=st.unit?" "+st.unit:"";
+      if (a && (need || st.kind==="number")){
+        const line=el("div",{class:"avgline"}, "Last "+weeks(a.weeks)+": ");
+        if (need){ line.append(el("b",{text:fmtNum(r1(a.logs))+" days a week"})," (goal "+need+")"); if (a.logs<need) line.append(lowTag()); }
+        if (st.kind==="number"){ if (need) line.append(", ");
+          line.append(el("b",{text:fmtNum(r1(a.total))+u+" a week"}), g?" (goal "+fmtNum(g)+u+")":""); if (g && a.total<g) line.append(lowTag()); }
+        body.append(line);
+      } }
+    if (mine){
+      const sel=wkSelect("stWkEdit", need);
+      sel.addEventListener("change",()=>{ const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return; s2.wk=+sel.value||0; s2.u=now(); changed(); refreshG(); });
+      body.append(el("div",{class:"field"}, el("label",{for:"stWkEdit",text:"Streak counts"}), sel));
+      if (st.kind==="number"){
+        const wg=el("input",{type:"number",id:"stWg",inputmode:"decimal",min:"0",step:"any"}); if (wgOf(st)) wg.value=fmtNum(wgOf(st));
+        wg.addEventListener("change",()=>{ const s2=S.streaks[sid]; if (!s2 || S.del[sid]) return; const v=Math.max(0,+wg.value||0); if (wgOf(s2)!==v){ s2.wg=v; s2.u=now(); changed(); refreshG(); } });
+        body.append(el("div",{class:"field"}, el("label",{for:"stWg",text:"Weekly goal"+(st.unit?" ("+st.unit+")":"")}), wg));
+      }
+    }
     const list=el("div",{});
     const today=todayStr();
     let first = st.t ? ymd(new Date(st.t)) : today;
@@ -802,14 +879,16 @@ $("#addStreakBtn").addEventListener("click",()=>{
     const unit=el("input",{type:"text",id:"stUnit",maxlength:"16",autocomplete:"off"});
     const unitField=el("div",{class:"field hidden"}, el("label",{for:"stUnit",text:"Unit(s)"}), unit);
     kind.addEventListener("change",()=>unitField.classList.toggle("hidden",kind.value!=="number"));
+    const wk=wkSelect("stWk",0);
     body.append(
       el("div",{class:"field"}, el("label",{for:"stName",text:"Name"}), name),
       el("div",{class:"field"}, el("label",{for:"stKind",text:"Track"}), kind),
       unitField,
+      el("div",{class:"field"}, el("label",{for:"stWk",text:"Streak counts"}), wk),
       el("button",{class:"btn block",id:"stSave",text:"Add",onclick:()=>{
         const n=name.value.trim().slice(0,40); if(!n) return;
         const id=uid();
-        S.streaks[id]={owner:S.me, name:n, kind:kind.value==="number"?"number":"check", unit:kind.value==="number"?unit.value.trim().slice(0,16):"", t:now(), u:now()};
+        S.streaks[id]={owner:S.me, name:n, kind:kind.value==="number"?"number":"check", unit:kind.value==="number"?unit.value.trim().slice(0,16):"", wk:+wk.value||0, t:now(), u:now()};
         closeG(); changed(); show("streaks");
       }}));
   });
@@ -861,7 +940,8 @@ $("#saveNewMantraBtn").addEventListener("click",()=>{
 
 /* ---------- goal roadmaps ----------
    trees/<id>  = {owner, t, u}
-   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, d (time checked off, 0 if not), due ("YYYY-MM-DD" target date or ""), u}
+   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, d (time checked off, 0 if not), due ("YYYY-MM-DD" target date or ""),
+                 lk (what the box is linked to: "log" for the owner's calendar log, a streak id, or ""), u}
    x is a box's center and y its top edge, in roadmap units. Everyone can look; only the owner can change one. */
 const MAX_CHILDREN=5, NODE_W=170, ROOT_W=210, MIN_S=0.12, MAX_S=2.5, SVGNS="http://www.w3.org/2000/svg";
 let rmPerson=null, openTree=null, treeEdit=false, selNode=null, treesBlocked=false;
@@ -970,6 +1050,13 @@ function renderTree(){
     d.append(el("span",{class:"ttxt",text:n.text}));
     const meta=nodeMeta(n);
     if (meta) d.append(meta);
+    const li=linkInfo(n);
+    if (li){
+      const b=el("button",{class:"tlink",type:"button","data-lnk":n.id,"aria-label":"Linked to "+li.name+", "+li.count+(li.count===1?" log":" logs")+". Show logs"});
+      b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5"/><path d="M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>';
+      b.append(el("span",{text:li.name+" · "+li.count}));
+      d.append(b);
+    }
     const c=el("button",{class:"tchk"+(n.d?" on":"")+(own?"":" ro"),type:"button","data-chk":n.id,"aria-label":n.d?"Mark not done":"Mark done","aria-pressed":n.d?"true":"false"});
     if (!own) c.tabIndex=-1;
     c.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
@@ -990,6 +1077,15 @@ function dueLabel(ds){
   const o={month:"short",day:"numeric"}; if (y!==new Date().getFullYear()) o.year="numeric";
   return "by "+dt.toLocaleDateString(undefined,o);
 }
+// what a box is linked to, from its owner's own logs
+function linkInfo(n){
+  if (!n || !n.lk) return null;
+  const tr=S.trees[n.tr]; if (!tr) return null;
+  if (n.lk==="log") return {name:"Calendar log", count:personLogDates(tr.owner).length, open:()=>openPersonLog(tr.owner)};
+  const st=S.streaks[n.lk]; if (!st || S.del[n.lk] || st.owner!==tr.owner) return null;
+  return {name:st.name, count:streakDates(n.lk).length, open:()=>openStreak(n.lk)};
+}
+function openLinked(id){ const li=linkInfo(S.tnodes[id]); if (li) li.open(); }
 function nodeMeta(n){
   const parts=[];
   const pr=progressOf(n.id);
@@ -1047,6 +1143,7 @@ function renderTreeBar(){
   const add=el("button",{class:"btn small",id:"tAddChild",text:"Add subgroup "+k+"/"+MAX_CHILDREN,onclick:()=>addChild(selNode)});
   if (k>=MAX_CHILDREN) add.disabled=true;
   bar.append(el("button",{class:"btn small secondary",id:"tEditText",text:"Edit text",onclick:()=>editNodeText(selNode)}),
+    el("button",{class:"btn small secondary",id:"tLink",text:linkInfo(n)?"Linked":"Link a log",onclick:()=>editNodeLink(selNode)}),
     el("button",{class:"btn small secondary",id:"tDue",text:n.due?"B"+dueLabel(n.due).slice(1):"Target date",onclick:()=>editNodeDue(selNode)}), add,
     n.p ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete",onclick:()=>deleteNode(selNode)})
         : el("button",{class:"btn small danger",id:"tDelete",text:"Delete roadmap",onclick:deleteTree}));
@@ -1079,6 +1176,23 @@ function editNodeText(id){
   textSheet(n0.p?"Edit goal":"Edit ultimate goal","Goal",n0.text,"Save",v=>{
     const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && n.text!==v){ n.text=v; n.u=now(); }
     closeG(); changed();
+  });
+}
+function editNodeLink(id){
+  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  const set=v=>{
+    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && (n.lk||"")!==v){ n.lk=v; n.u=now(); }
+    closeG(); changed();
+  };
+  openG("Link a log", body=>{
+    const n=S.tnodes[id]; if (!n){ closeG(); return; }
+    const owner=S.trees[n.tr].owner, cur=linkInfo(n)?n.lk:"";
+    body.append(el("p",{class:"sub",text:"The box shows how many times you've logged it. Tap the count on the box to see the dates."}));
+    const opt=(val,name,count)=>el("button",{class:"pick rmp"+(cur===val?" current":""),"data-lk":val,"aria-pressed":cur===val?"true":"false",onclick:()=>set(val)},
+      el("span",{class:"rt",text:name}), el("small",{text:count+" "+(count===1?"log":"logs")}));
+    body.append(opt("log","Calendar log",personLogDates(owner).length));
+    for (const st of liveStreaks(owner)) body.append(opt(st.id,st.name,streakDates(st.id).length));
+    if (cur) body.append(el("button",{class:"btn secondary block",id:"tLinkClear",style:"margin-top:6px",text:"Remove link",onclick:()=>set("")}));
   });
 }
 function editNodeDue(id){
@@ -1127,8 +1241,10 @@ tvp.addEventListener("pointerdown",e=>{
   try{ tvp.setPointerCapture(e.pointerId); }catch(_){}
   if (ptrs.size===1){
     const ck=e.target.closest && e.target.closest(".tchk");
+    const lk=e.target.closest && e.target.closest(".tlink");
     const nd=e.target.closest && e.target.closest(".tnode");
-    if (ck && ownsOpenTree() && S.tnodes[ck.dataset.chk]) gest={kind:"chk", id:ck.dataset.chk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    if (lk && S.tnodes[lk.dataset.lnk]) gest={kind:"lnk", id:lk.dataset.lnk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+    else if (ck && ownsOpenTree() && S.tnodes[ck.dataset.chk]) gest={kind:"chk", id:ck.dataset.chk, sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
     else if (nd && treeEdit && ownsOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
     else gest={kind:"pan", sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
   } else if (ptrs.size===2){ commitDrag(); startPinch(); }
@@ -1143,7 +1259,7 @@ tvp.addEventListener("pointermove",e=>{
     const [a,b]=[...ptrs.values()], mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
     const s=clampS(gest.s0*dist(a,b)/gest.d0), wx=(gest.mx-gest.tx0)/gest.s0, wy=(gest.my-gest.ty0)/gest.s0;
     tv={s, tx:mx-wx*s, ty:my-wy*s}; applyView();
-  } else if (gest.kind==="chk"){
+  } else if (gest.kind==="chk" || gest.kind==="lnk"){
     if (Math.abs(p.x-gest.sx)+Math.abs(p.y-gest.sy)>5){ gest.kind="pan"; gest.moved=true; }
   }
   if (gest.kind==="pan"){
@@ -1171,6 +1287,7 @@ function ptrEnd(e){
   if (ptrs.size) return;
   const g=gest;
   if (g.kind==="chk"){ gest=null; toggleDone(g.id); return; }
+  if (g.kind==="lnk"){ gest=null; openLinked(g.id); return; }
   if (g.kind==="node"){
     if (g.moved){ commitDrag(); return; }
     gest=null;
@@ -1182,7 +1299,8 @@ function ptrEnd(e){
 }
 tvp.addEventListener("pointerup",ptrEnd);
 // keyboard: Enter or Space on a check (taps are handled by the pointer code above)
-tvp.addEventListener("click",e=>{ if (e.detail!==0) return; const ck=e.target.closest && e.target.closest(".tchk"); if (ck) toggleDone(ck.dataset.chk); });
+tvp.addEventListener("click",e=>{ if (e.detail!==0) return; const ck=e.target.closest && e.target.closest(".tchk"); if (ck) toggleDone(ck.dataset.chk);
+  const lk=e.target.closest && e.target.closest(".tlink"); if (lk) openLinked(lk.dataset.lnk); });
 tvp.addEventListener("pointercancel",ptrEnd);
 tvp.addEventListener("wheel",e=>{
   e.preventDefault();
@@ -1226,7 +1344,7 @@ function merge(o){
   }
   for (const [id,s] of Object.entries(o.streaks||{})){
     if (!s || typeof s.name!=="string" || typeof s.owner!=="string") continue;
-    const ex=S.streaks[id], clean={owner:s.owner, name:s.name.slice(0,40), kind:s.kind==="number"?"number":"check", unit:String(s.unit||"").slice(0,16), t:+s.t||0, u:+s.u||0};
+    const ex=S.streaks[id], clean={owner:s.owner, name:s.name.slice(0,40), kind:s.kind==="number"?"number":"check", unit:String(s.unit||"").slice(0,16), wk:wkOf(s), wg:wgOf(s), t:+s.t||0, u:+s.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.streaks[id]=clean; dirty=true; }
   }
   for (const [k,r] of Object.entries(o.slog||{})){
@@ -1242,7 +1360,7 @@ function merge(o){
   for (const [id,n] of Object.entries(o.tnodes||{})){
     if (!n || typeof n.tr!=="string" || typeof n.text!=="string") continue;
     if (gest && gest.kind==="node" && gest.id===id) continue;   // a box being dragged right now
-    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", u:+n.u||0};
+    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", lk:/^[\w-]{1,40}$/.test(n.lk)?n.lk:"", u:+n.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
   }
   return {wins, mantras, dirty};
@@ -1324,7 +1442,7 @@ function diffUp(){
   for (const [k,l] of Object.entries(S.slog)){ const r=rl[k]; if (!r || (r.u||0)<(l.u||0)) up["slog/"+k]=l; }
   const rt=R.trees||{}, rn=R.tnodes||{};
   for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, t:t.t||0, u:t.u||0}; }
-  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, due:n.due||"", u:n.u||0}; }
+  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, due:n.due||"", lk:n.lk||"", u:n.u||0}; }
   return up;
 }
 // false = the database rules refused it

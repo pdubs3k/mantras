@@ -205,6 +205,7 @@ body.tree-open nav.tabs{display:none}
 .tchk.on{border-color:#fff}
 .tchk.on svg{display:block}
 .tchk.ro{cursor:default}
+.ttxt{display:block}
 .tnode.done .ttxt{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
 .tmeta{display:block;margin-top:4px;font-size:.75rem;font-weight:600;line-height:1.3;opacity:.8}
 .tdue.past{opacity:.5}
@@ -832,7 +833,7 @@ function streakStatLine(st, dates, show){
   if (show.has("bestwk")) items.push(item("Best weekly streak:", weeks((r||weekRuns(dates,1)).best)));
   if (show.has("week")){ const n = need ? r.thisWeek : dates.filter(d=>weekOf(d)===weekOf(todayStr())).length;
     items.push(item("This week:", need ? n+" of "+need+(need===1?" day":" days") : n+(n===1?" day":" days"))); }
-  if (show.has("avg")){ const a=weekAvg(st.id); if (a) items.push(item("Avg:", fmtNum(r1(a.logs))+" days a week", need && a.logs<need ? lowTag() : null)); }
+  if (show.has("avg")){ const a=weekAvg(st.id); if (a) items.push(item("Avg:", fmtNum(r1(a.logs))+(r1(a.logs)===1?" day a week":" days a week"), need && a.logs<need ? lowTag() : null)); }
   if (show.has("since")) items.push(item("Days since first log:", daysSince(dates)));
   return items.length ? el("div",{class:"nums"}, ...items) : null;
 }
@@ -856,7 +857,7 @@ function trendBuckets(src, range){
   if (range==="week" || range==="month"){
     const n=range==="week"?7:30;
     for (let i=n-1;i>=0;i--){ const d=addDays(t,-i), [y,m,dd]=d.split("-").map(Number), dow=new Date(y,m-1,dd,12).getDay();
-      out.push({v:sum(d,d), label: range==="week" ? DOW1[dow] : (dd===1||i%5===0 ? String(dd) : "")}); }
+      out.push({v:sum(d,d), label: range==="week" ? DOW1[dow] : (dd===1||(dd%5===0&&dd<=25) ? String(dd) : "")}); }
   } else if (range==="6m"){
     const w0=weekOf(t);
     for (let i=25;i>=0;i--){ const a=addDays(w0,-7*i), b=addDays(a,6), [y,m,dd]=a.split("-").map(Number);
@@ -872,7 +873,7 @@ function trendBuckets(src, range){
 function barChart(bs, goal){
   const W=320, H=170, L=30, R=6, T=8, B=20, pw=W-L-R, ph=H-T-B;
   const max=Math.max(0,...bs.map(b=>b.v)), top= max>0 ? max*1.25 : 1;
-  const f=v=>{ const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1); };
+  const f=v=>{ const r= v<10 ? Math.round(v*100)/100 : Math.round(v*10)/10; return String(r); };
   let g="";
   for (const v of [0, top/2, top]){ const y=T+ph-v/top*ph; g+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end">'+f(v)+'</text>'; }
   const bw=pw/bs.length, gap=Math.min(4, bw*0.25);
@@ -907,7 +908,7 @@ function openTrends(src){
     const tabs=el("div",{class:"seg",id:"trTabs"});
     for (const [k,l] of [["trends","Trends"],["heat","Heatmap"]]) tabs.append(el("button",{class:trendView.tab===k?"on":"","data-tab":k,"aria-pressed":String(trendView.tab===k),text:l,onclick:()=>{ trendView.tab=k; refreshG(); }}));
     body.append(tabs);
-    const unit = src.num ? (src.unit||"total") : "days logged";
+    const unit = src.num ? (src.unit||"total") : "days logged", dayWord=n=>n===1?"day":"days";
     if (trendView.tab==="trends"){
       const rs=el("div",{class:"seg",id:"trRange"});
       for (const [k,l] of RANGES) rs.append(el("button",{class:trendView.range===k?"on":"","data-range":k,"aria-pressed":String(trendView.range===k),text:l,onclick:()=>{ trendView.range=k; refreshG(); }}));
@@ -915,9 +916,10 @@ function openTrends(src){
       const bs=trendBuckets(src, trendView.range), wk=trendView.range==="6m";
       const per = trendView.range==="12m" ? "a month" : wk ? "a week" : "a day";
       body.append(barChart(bs, wk ? src.goalWk : 0));
-      const total=bs.reduce((a,b)=>a+b.v,0);
-      body.append(el("p",{class:"chartnote"}, "Total: ", el("b",{text:fmtNum(r1(total))+" "+unit}), " · Average: ", el("b",{text:fmtNum(r1(total/bs.length))}), " "+per,
-        wk && src.goalWk ? " · dashed line is the weekly goal" : ""));
+      const total=bs.reduce((a,b)=>a+b.v,0), daily=!src.num && per==="a day";
+      const avg = daily ? total/bs.length*7 : total/bs.length, perTxt = src.num ? " "+per : daily ? " days a week" : " days "+per;
+      body.append(el("p",{class:"chartnote"}, "Total: ", el("b",{text:fmtNum(r1(total))+" "+(src.num?unit:dayWord(total)+" logged")}), " · Average: ", el("b",{text:fmtNum(avg<1 ? Math.round(avg*100)/100 : r1(avg))}), perTxt,
+        wk && src.goalWk ? (src.goalWk <= (Math.max(0,...bs.map(b=>b.v))*1.25 || 1) ? " · dashed line is the weekly goal" : " · weekly goal "+fmtNum(src.goalWk)+" is above this chart") : ""));
     } else {
       body.append(heatmap(src));
       body.append(el("p",{class:"chartnote",text:"Last 12 months, a column per week, Sunday at the top."+(src.num?" Brighter squares mean more "+(src.unit||"logged")+".":"")}));
@@ -980,7 +982,7 @@ function openStreak(sid){
     { const a=weekAvg(sid), g=wgOf(st), u=st.unit?" "+st.unit:"";
       if (a && (need || st.kind==="number")){
         const line=el("div",{class:"avgline"}, "Last "+weeks(a.weeks)+": ");
-        if (need){ line.append(el("b",{text:fmtNum(r1(a.logs))+" days a week"})," (goal "+need+")"); if (a.logs<need) line.append(lowTag()); }
+        if (need){ line.append(el("b",{text:fmtNum(r1(a.logs))+(r1(a.logs)===1?" day a week":" days a week")})," (goal "+need+")"); if (a.logs<need) line.append(lowTag()); }
         if (st.kind==="number"){ if (need) line.append(", ");
           line.append(el("b",{text:fmtNum(r1(a.total))+u+" a week"}), g?" (goal "+fmtNum(g)+u+")":""); if (g && a.total<g) line.append(lowTag()); }
         body.append(line);

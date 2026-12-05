@@ -148,6 +148,36 @@ nav.tabs button.active{color:#fff;background:var(--surface-2)}
 details summary{cursor:pointer;font-weight:650;padding:4px 0}
 .hidden{display:none!important}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;word-break:break-all;background:var(--surface-2);padding:8px 10px;border-radius:10px;margin-top:8px}
+.btn:disabled{opacity:.45;cursor:default}
+/* Goal roadmaps */
+.rmp{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rmp .rt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rmp small{font-size:.82rem;font-weight:500;color:var(--muted);flex:0 0 auto}
+.icon-btn.back svg{width:20px;height:20px}
+#treeView{position:fixed;inset:0;background:var(--bg);z-index:35;display:none;flex-direction:column}
+#treeView.open{display:flex}
+body.tree-open{overflow:hidden}
+body.tree-open nav.tabs{display:none}
+.tbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:4}
+.tbar .ttl{flex:1;min-width:0}
+.tbar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar .sub{font-size:.8rem}
+.tstage{position:relative;flex:1;overflow:hidden}
+#tvp{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tworld{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#tlines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#tlines path{fill:none;stroke:#d9d9dd;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tnode{position:absolute;width:170px;margin-left:-85px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;
+  text-align:center;font-size:.95rem;line-height:1.35;white-space:pre-wrap;word-break:break-word;box-shadow:var(--shadow)}
+.tnode.root{width:210px;margin-left:-105px;background:var(--hi);color:var(--on-hi);border-color:var(--hi);font-weight:700;font-size:1.02rem;border-radius:18px}
+#tvp.editing .tnode{cursor:move}
+.tnode.sel{outline:3px solid #fff;outline-offset:3px}
+.tnode.drag{opacity:.85}
+.tzoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.tzoom .icon-btn{box-shadow:var(--shadow)}
+#tact{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:3}
+#tact .hint{margin:0;text-align:center}
 </style>
 </head>
 <body>
@@ -219,6 +249,29 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
       </div>
       <button class="btn secondary" id="addMantraBtn">Add</button>
     </div>
+  </div>
+</section>
+
+<!-- ===================== GOAL ROADMAPS ===================== -->
+<section id="view-roadmaps" class="view" aria-label="Goal roadmaps">
+  <div class="wrap">
+    <div class="top"><h1>Goal roadmaps</h1></div>
+    <p class="hint rmNotice hidden">Roadmaps are saved on this phone only until the new database rules are added in Firebase.</p>
+    <div id="rmPeople" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section id="view-rmperson" class="view" aria-label="Roadmaps">
+  <div class="wrap">
+    <div class="top">
+      <div class="row" style="min-width:0">
+        <button class="icon-btn back" id="rmBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <h1 id="rmPersonName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h1>
+      </div>
+      <button class="btn small" id="addTreeBtn">Add new roadmap</button>
+    </div>
+    <p class="hint rmNotice hidden">Roadmaps are saved on this phone only until the new database rules are added in Firebase.</p>
+    <div id="rmTrees" style="margin-top:12px"></div>
   </div>
 </section>
 
@@ -303,6 +356,24 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
   </div>
 </section>
 
+<!-- One roadmap, full screen -->
+<div id="treeView" role="dialog" aria-modal="true" aria-labelledby="treeTitle">
+  <div class="tbar">
+    <button class="icon-btn back" id="treeBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="ttl"><h2 id="treeTitle"></h2><div class="sub" id="treeOwner"></div></div>
+    <button class="btn small" id="treeModeBtn">Edit</button>
+  </div>
+  <div class="tstage">
+    <div id="tvp"><div id="tworld"></div></div>
+    <div class="tzoom">
+      <button class="icon-btn" id="tZoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn" id="tZoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button class="icon-btn" id="tFit" aria-label="Show the whole roadmap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="tact" class="hidden"></div>
+  </div>
+</div>
+
 <!-- Day sheet -->
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -332,6 +403,8 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Streaks</button>
   <button data-view="mantras" id="tab-mantras">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Mantras</button>
+  <button data-view="roadmaps" id="tab-roadmaps">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="5" rx="1.5"/><rect x="2" y="16.5" width="7" height="5" rx="1.5"/><rect x="15" y="16.5" width="7" height="5" rx="1.5"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg>Goal roadmap</button>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -355,7 +428,7 @@ function randCode(n=32){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; const b
 function now(){ return Date.now(); }
 function blank(){
   return { me:"", start:DEFAULT_START, remTime:"20:00", remMantra:"", sync:null,
-    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, del:{} };
+    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, trees:{}, tnodes:{}, del:{} };
 }
 let S;
 function load(){
@@ -423,10 +496,11 @@ let curView="calendar";
 function show(view){
   curView=view;
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id==="view-"+view));
-  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.view===view || (view==="rmperson" && b.dataset.view==="roadmaps")));
   document.body.classList.toggle("no-nav", view==="settings");
   if (view==="settings") renderSettings();
   if (view==="streaks") renderStreaks();
+  if (view==="roadmaps" || view==="rmperson") renderRoadmaps();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
@@ -458,12 +532,13 @@ function renderNameList(){
 function removePerson(pid){
   const name=nameOf(pid);
   const notes=Object.keys(S.entries).reduce((a,d)=>a+liveEntries(d).filter(e=>e.by===pid).length,0);
-  const ms=liveMantras().filter(m=>m.by===pid).length, sts=liveStreaks(pid).length;
-  if (!confirm("Remove "+name+" from every phone? This also removes their "+notes+" "+(notes===1?"note":"notes")+", "+ms+" "+(ms===1?"mantra":"mantras")+" and "+sts+" "+(sts===1?"streak":"streaks")+".")) return;
+  const ms=liveMantras().filter(m=>m.by===pid).length, sts=liveStreaks(pid).length, trs=liveTrees(pid).length;
+  if (!confirm("Remove "+name+" from every phone? This also removes their "+notes+" "+(notes===1?"note":"notes")+", "+ms+" "+(ms===1?"mantra":"mantras")+", "+sts+" "+(sts===1?"streak":"streaks")+" and "+trs+" "+(trs===1?"roadmap":"roadmaps")+".")) return;
   const t=now(); S.del[pid]=t;
   for (const list of Object.values(S.entries)) for (const e of list) if (e.by===pid && !S.del[e.id]) S.del[e.id]=t;
   for (const m of S.mantras) if (m.by===pid && !S.del[m.id]) S.del[m.id]=t;
   for (const [id,st] of Object.entries(S.streaks)) if (st.owner===pid && !S.del[id]) S.del[id]=t;
+  for (const tr of liveTrees(pid)) tombstoneTree(tr.id, t);
   const wasMe = S.me===pid; if (wasMe) S.me="";
   changed(); renderNameList(); toast(name+" removed");
   if (wasMe) openPicker();
@@ -775,6 +850,280 @@ $("#saveNewMantraBtn").addEventListener("click",()=>{
   closeNewMantra(); changed();
 });
 
+/* ---------- goal roadmaps ----------
+   trees/<id>  = {owner, t, u}
+   tnodes/<id> = {tr: roadmap id, p: parent box id ("" for the top goal), text, x, y, u}
+   x is a box's center and y its top edge, in roadmap units. Everyone can look; only the owner can change one. */
+const MAX_CHILDREN=5, NODE_W=170, ROOT_W=210, MIN_S=0.12, MAX_S=2.5, SVGNS="http://www.w3.org/2000/svg";
+let rmPerson=null, openTree=null, treeEdit=false, selNode=null, treesBlocked=false;
+let tv={tx:0, ty:0, s:1}, nodeH={}, gest=null;
+const finite = v => Number.isFinite(+v) ? Math.round(+v) : 0;
+const clampS = s => Math.min(MAX_S, Math.max(MIN_S, s));
+function liveTrees(owner){ return Object.entries(S.trees||{}).filter(([id,t])=>t && !S.del[id] && (!owner || t.owner===owner)).map(([id,t])=>Object.assign({id},t)).sort((a,b)=>(a.t||0)-(b.t||0)); }
+function liveNodesOf(tid){ const all={}; for (const [id,n] of Object.entries(S.tnodes||{})) if (n && n.tr===tid && !S.del[id]) all[id]=Object.assign({id},n); return all; }
+function treeRoot(tid){ return Object.values(liveNodesOf(tid)).find(n=>!n.p) || null; }
+// the boxes still connected to the top goal
+function treeNodes(tid){
+  const all=liveNodesOf(tid), root=Object.values(all).find(n=>!n.p); if (!root) return [];
+  const kids={}; for (const n of Object.values(all)) if (n.p) (kids[n.p]||(kids[n.p]=[])).push(n);
+  const out=[], stack=[root]; while (stack.length){ const n=stack.pop(); out.push(n); for (const c of (kids[n.id]||[])) stack.push(c); }
+  return out;
+}
+function kidsOf(nid){ return Object.entries(S.tnodes).filter(([id,n])=>n.p===nid && !S.del[id]).map(([id,n])=>Object.assign({id},n)); }
+function belowOf(nid){ const out=[], stack=[nid]; while (stack.length){ const k=kidsOf(stack.pop()); for (const c of k){ out.push(c.id); stack.push(c.id); } } return out; }
+function treeTitle(tid){ const r=treeRoot(tid); const s=r ? r.text.replace(/\s+/g," ").trim() : ""; return s.length>80 ? s.slice(0,79)+"…" : s; }
+function tombstoneTree(tid, t){ t=t||now(); S.del[tid]=t; for (const [id,n] of Object.entries(S.tnodes)) if (n.tr===tid && !S.del[id]) S.del[id]=t; }
+function ownsOpenTree(){ const tr=openTree && S.trees[openTree]; return !!(tr && S.me && tr.owner===S.me && !S.del[openTree]); }
+
+/* lists */
+function renderRoadmapNotice(){ document.querySelectorAll(".rmNotice").forEach(e=>e.classList.toggle("hidden", !(treesBlocked && syncOn()))); }
+function renderRoadmaps(){
+  renderRoadmapNotice();
+  if (curView==="roadmaps"){
+    const box=$("#rmPeople"); box.textContent="";
+    const ppl=livePeople().sort((a,b)=>(a.id===S.me?-1:b.id===S.me?1:0));
+    if (!ppl.length){ box.append(el("p",{class:"sub",text:"No names yet."})); return; }
+    for (const p of ppl){
+      const n=liveTrees(p.id).length;
+      box.append(el("button",{class:"pick rmp","data-pid":p.id,onclick:()=>{ rmPerson=p.id; show("rmperson"); }},
+        el("span",{class:"rt"}, swatch(p.id), el("span",{text:p.name})),
+        el("small",{text:n+" "+(n===1?"roadmap":"roadmaps")+(p.id===S.me?" · you":"")})));
+    }
+  }
+  if (curView==="rmperson"){
+    if (!rmPerson || S.del[rmPerson] || !S.people[rmPerson]){ show("roadmaps"); return; }
+    const own=rmPerson===S.me;
+    $("#rmPersonName").textContent=nameOf(rmPerson);
+    $("#addTreeBtn").classList.toggle("hidden", !own);
+    const box=$("#rmTrees"); box.textContent="";
+    const trees=liveTrees(rmPerson);
+    if (!trees.length) box.append(el("p",{class:"sub",text:"No roadmaps yet."}));
+    for (const t of trees){
+      const n=treeNodes(t.id).length;
+      box.append(el("button",{class:"pick rmp","data-tid":t.id,onclick:()=>openTreeView(t.id,false)},
+        el("span",{class:"rt",text:treeTitle(t.id)}), el("small",{text:n+" "+(n===1?"goal":"goals")})));
+    }
+  }
+}
+$("#rmBack").addEventListener("click",()=>show("roadmaps"));
+
+/* a small sheet with one text box, used to write a goal */
+function textSheet(title, label, initial, saveLabel, onSave){
+  let draft=initial, first=true;
+  openG(title, body=>{
+    const ta=el("textarea",{id:"tText",maxlength:"500","aria-label":label}); ta.value=draft;
+    ta.addEventListener("input",()=>{ draft=ta.value; });
+    body.append(el("div",{class:"field"}, el("label",{for:"tText",text:label}), ta),
+      el("button",{class:"btn block",id:"tTextSave",text:saveLabel,onclick:()=>{ const v=draft.trim().slice(0,500); if (v) onSave(v); }}));
+    if (first){ first=false; setTimeout(()=>ta.focus(),0); }
+  });
+}
+$("#addTreeBtn").addEventListener("click",()=>{
+  if (!S.me){ openPicker(); return; }
+  textSheet("New roadmap","Ultimate goal","","Add",v=>{
+    const tid=uid(), rid=uid(), t=now();
+    S.trees[tid]={owner:S.me, t, u:t};
+    S.tnodes[rid]={tr:tid, p:"", text:v, x:0, y:0, u:t};
+    closeG(); changed(); openTreeView(tid,true);
+  });
+});
+
+/* one roadmap */
+function openTreeView(tid, edit){
+  openTree=tid; selNode=null; gest=null;
+  const tr=S.trees[tid]; treeEdit=!!edit && !!tr && tr.owner===S.me;
+  document.body.classList.add("tree-open"); $("#treeView").classList.add("open");
+  renderTree(); fitTree();
+}
+function closeTree(){
+  openTree=null; selNode=null; treeEdit=false; gest=null; ptrs.clear();
+  document.body.classList.remove("tree-open"); $("#treeView").classList.remove("open");
+  if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps();
+}
+$("#treeBack").addEventListener("click",closeTree);
+$("#treeModeBtn").addEventListener("click",()=>{ if (!ownsOpenTree()) return; treeEdit=!treeEdit; selNode=null; renderTree(); });
+function renderTree(){
+  if (!openTree) return;
+  const tr=S.trees[openTree];
+  if (!tr || S.del[openTree]){ closeTree(); return; }
+  const own=ownsOpenTree(); if (!own) treeEdit=false;
+  const nodes=treeNodes(openTree);
+  if (!treeEdit || (selNode && !nodes.some(n=>n.id===selNode))) selNode=null;
+  $("#treeTitle").textContent=treeTitle(openTree);
+  $("#treeOwner").textContent=nameOf(tr.owner)+(own?"":" · view only");
+  $("#treeModeBtn").classList.toggle("hidden", !own);
+  $("#treeModeBtn").textContent=treeEdit?"Done":"Edit";
+  $("#tvp").classList.toggle("editing", treeEdit);
+  const world=$("#tworld"); world.textContent="";
+  const svg=document.createElementNS(SVGNS,"svg"); svg.id="tlines"; world.append(svg);
+  for (const n of nodes){
+    const d=el("div",{class:"tnode"+(n.p?"":" root")+(n.id===selNode?" sel":""),"data-nid":n.id,text:n.text});
+    d.style.left=n.x+"px"; d.style.top=n.y+"px";
+    world.append(d);
+  }
+  nodeH={}; for (const d of world.querySelectorAll(".tnode")) nodeH[d.dataset.nid]=d.offsetHeight||48;
+  drawLines(); applyView(); renderTreeBar();
+}
+function drawLines(){
+  const svg=$("#tlines"); if (!svg) return; svg.textContent="";
+  for (const id of Object.keys(nodeH)){
+    const n=S.tnodes[id]; if (!n || !n.p || !(n.p in nodeH)) continue;
+    const p=S.tnodes[n.p], x1=p.x, y1=p.y+nodeH[n.p], x2=n.x, y2=n.y;
+    const m=(y1+y2)/2;
+    const d = y2>y1+16 ? "M"+x1+" "+y1+"V"+m+"H"+x2+"V"+y2 : "M"+x1+" "+y1+"L"+x2+" "+y2;
+    const path=document.createElementNS(SVGNS,"path"); path.setAttribute("d",d); svg.append(path);
+  }
+}
+function applyView(){ $("#tworld").style.transform="translate("+tv.tx+"px,"+tv.ty+"px) scale("+tv.s+")"; }
+function treeBounds(ids){
+  let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+  for (const id of ids){ const n=S.tnodes[id], w=(n.p?NODE_W:ROOT_W)/2;
+    x0=Math.min(x0,n.x-w); x1=Math.max(x1,n.x+w); y0=Math.min(y0,n.y); y1=Math.max(y1,n.y+(nodeH[id]||48)); }
+  return {x0,x1,y0,y1};
+}
+function fitTree(){
+  const vp=$("#tvp"), W=vp.clientWidth, H=vp.clientHeight - (treeEdit?64:0), ids=Object.keys(nodeH);
+  if (!W || !H || !ids.length){ tv={tx:(W||360)/2, ty:40, s:1}; applyView(); return; }
+  const b=treeBounds(ids), pad=28;
+  const s=clampS(Math.min(1, (W-2*pad-50)/(b.x1-b.x0), (H-2*pad)/(b.y1-b.y0)));
+  tv={s, tx:W/2-(b.x0+b.x1)/2*s, ty:pad-b.y0*s}; applyView();
+}
+function zoomAt(x, y, f){ const s=clampS(tv.s*f), wx=(x-tv.tx)/tv.s, wy=(y-tv.ty)/tv.s; tv={s, tx:x-wx*s, ty:y-wy*s}; applyView(); }
+function zoomCenter(f){ const vp=$("#tvp"); zoomAt(vp.clientWidth/2, vp.clientHeight/2, f); }
+$("#tZoomIn").addEventListener("click",()=>zoomCenter(1.25));
+$("#tZoomOut").addEventListener("click",()=>zoomCenter(0.8));
+$("#tFit").addEventListener("click",fitTree);
+// keep a box in sight (after adding it)
+function showNode(id){
+  const n=S.tnodes[id]; if (!n) return;
+  const vp=$("#tvp"), W=vp.clientWidth, H=vp.clientHeight-64;
+  const sx=n.x*tv.s+tv.tx, sy=n.y*tv.s+tv.ty, h=(nodeH[id]||48)*tv.s;
+  if (sx<40 || sx>W-40 || sy<20 || sy+h>H-20){ tv.tx=W/2-n.x*tv.s; tv.ty=H/2-(n.y+(nodeH[id]||48)/2)*tv.s; applyView(); }
+}
+
+/* edit mode */
+function renderTreeBar(){
+  const bar=$("#tact"); bar.textContent=""; bar.classList.toggle("hidden", !treeEdit);
+  if (!treeEdit) return;
+  if (!selNode){ bar.append(el("p",{class:"hint",text:"Tap a box to change it or add to it. Drag a box to move it."})); return; }
+  const n=S.tnodes[selNode], k=kidsOf(selNode).length;
+  const add=el("button",{class:"btn small",id:"tAddChild",text:"Add child "+k+"/"+MAX_CHILDREN,onclick:()=>addChild(selNode)});
+  if (k>=MAX_CHILDREN) add.disabled=true;
+  bar.append(el("button",{class:"btn small secondary",id:"tEditText",text:"Edit text",onclick:()=>editNodeText(selNode)}), add,
+    n.p ? el("button",{class:"btn small danger",id:"tDelete",text:"Delete",onclick:()=>deleteNode(selNode)})
+        : el("button",{class:"btn small danger",id:"tDelete",text:"Delete roadmap",onclick:deleteTree}));
+}
+function addChild(pid){
+  if (!ownsOpenTree()) return;
+  if (kidsOf(pid).length>=MAX_CHILDREN) return;
+  textSheet("New child","Goal","","Add",v=>{
+    const p=S.tnodes[pid]; if (!p || S.del[pid] || !ownsOpenTree() || kidsOf(pid).length>=MAX_CHILDREN){ closeG(); return; }
+    const sib=kidsOf(pid), y=p.y+(nodeH[pid]||48)+70;
+    let x=p.x;
+    for (const k of [0,1,-1,2,-2,3,-3,4,-4]){ const cx=p.x+k*(NODE_W+24); if (!sib.some(s=>Math.abs(s.x-cx)<NODE_W && Math.abs(s.y-y)<80)){ x=cx; break; } }
+    const id=uid(); S.tnodes[id]={tr:p.tr, p:pid, text:v, x:Math.round(x), y:Math.round(y), u:now()};
+    selNode=id; closeG(); changed(); showNode(id);
+  });
+}
+function editNodeText(id){
+  const n0=S.tnodes[id]; if (!n0 || !ownsOpenTree()) return;
+  textSheet(n0.p?"Edit goal":"Edit ultimate goal","Goal",n0.text,"Save",v=>{
+    const n=S.tnodes[id]; if (n && !S.del[id] && ownsOpenTree() && n.text!==v){ n.text=v; n.u=now(); }
+    closeG(); changed();
+  });
+}
+function deleteNode(id){
+  if (!ownsOpenTree()) return;
+  const below=belowOf(id);
+  if (!confirm(below.length ? "Delete this box and the "+below.length+" below it?" : "Delete this box?")) return;
+  const t=now(); S.del[id]=t; for (const b of below) S.del[b]=t;
+  selNode=null; changed();
+}
+function deleteTree(){
+  if (!ownsOpenTree()) return;
+  if (!confirm("Delete this roadmap?")) return;
+  tombstoneTree(openTree); closeTree(); changed();
+}
+
+/* moving around: drag to pan, pinch or ctrl/trackpad-pinch to zoom; in edit mode, drag a box to move it */
+const tvp=$("#tvp"), ptrs=new Map();
+function vpPt(e){ const r=tvp.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+const dist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+function startPinch(){
+  const [a,b]=[...ptrs.values()];
+  gest={kind:"pinch", d0:dist(a,b)||1, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, s0:tv.s, tx0:tv.tx, ty0:tv.ty, moved:true};
+}
+function commitDrag(){
+  if (gest && gest.kind==="node" && gest.moved){ const n=S.tnodes[gest.id], id=gest.id; gest=null; if (n){ n.u=now(); changed(); } const d=$('#tworld .tnode[data-nid="'+id+'"]'); if (d) d.classList.remove("drag"); }
+}
+tvp.addEventListener("pointerdown",e=>{
+  if (e.pointerType==="mouse" && e.button!==0) return;
+  const p=vpPt(e); ptrs.set(e.pointerId,p);
+  try{ tvp.setPointerCapture(e.pointerId); }catch(_){}
+  if (ptrs.size===1){
+    const nd=e.target.closest && e.target.closest(".tnode");
+    if (nd && treeEdit && ownsOpenTree() && S.tnodes[nd.dataset.nid]){ const n=S.tnodes[nd.dataset.nid]; gest={kind:"node", id:nd.dataset.nid, sx:p.x, sy:p.y, nx:n.x, ny:n.y, moved:false}; }
+    else gest={kind:"pan", sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:false};
+  } else if (ptrs.size===2){ commitDrag(); startPinch(); }
+  e.preventDefault();
+});
+tvp.addEventListener("pointermove",e=>{
+  if (!ptrs.has(e.pointerId)) return;
+  const p=vpPt(e); ptrs.set(e.pointerId,p);
+  if (!gest) return;
+  if (gest.kind==="pinch"){
+    if (ptrs.size<2) return;
+    const [a,b]=[...ptrs.values()], mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const s=clampS(gest.s0*dist(a,b)/gest.d0), wx=(gest.mx-gest.tx0)/gest.s0, wy=(gest.my-gest.ty0)/gest.s0;
+    tv={s, tx:mx-wx*s, ty:my-wy*s}; applyView();
+  } else if (gest.kind==="pan"){
+    const dx=p.x-gest.sx, dy=p.y-gest.sy; if (Math.abs(dx)+Math.abs(dy)>5) gest.moved=true;
+    tv.tx=gest.tx+dx; tv.ty=gest.ty+dy; applyView();
+  } else if (gest.kind==="node"){
+    const dx=p.x-gest.sx, dy=p.y-gest.sy;
+    if (!gest.moved && Math.abs(dx)+Math.abs(dy)<=5) return;
+    gest.moved=true;
+    const n=S.tnodes[gest.id]; if (!n) return;
+    n.x=Math.round(gest.nx+dx/tv.s); n.y=Math.round(gest.ny+dy/tv.s);
+    const d=$('#tworld .tnode[data-nid="'+gest.id+'"]'); if (d){ d.style.left=n.x+"px"; d.style.top=n.y+"px"; d.classList.add("drag"); }
+    drawLines();
+  }
+});
+function ptrEnd(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (!gest) return;
+  if (gest.kind==="pinch"){
+    if (ptrs.size===1){ const p=[...ptrs.values()][0]; gest={kind:"pan", sx:p.x, sy:p.y, tx:tv.tx, ty:tv.ty, moved:true}; }
+    else if (!ptrs.size) gest=null;
+    return;
+  }
+  if (ptrs.size) return;
+  const g=gest;
+  if (g.kind==="node"){
+    if (g.moved){ commitDrag(); return; }
+    gest=null;
+    if (selNode===g.id) editNodeText(g.id); else { selNode=g.id; renderTree(); }
+    return;
+  }
+  gest=null;
+  if (g.kind==="pan" && !g.moved && treeEdit && selNode){ selNode=null; renderTree(); }
+}
+tvp.addEventListener("pointerup",ptrEnd);
+tvp.addEventListener("pointercancel",ptrEnd);
+tvp.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const k=e.deltaMode===1?16:e.deltaMode===2?tvp.clientHeight:1, p=vpPt(e);
+  if (e.ctrlKey || e.metaKey) zoomAt(p.x, p.y, Math.exp(-e.deltaY*k*0.01));
+  else { tv.tx-=e.deltaX*k; tv.ty-=e.deltaY*k; applyView(); }
+},{passive:false});
+// Safari on Mac sends trackpad pinches as gesture events; on phones the pointer handlers above do the work
+let gs0=null;
+tvp.addEventListener("gesturestart",e=>{ e.preventDefault(); gs0 = ptrs.size ? null : {s:tv.s}; });
+tvp.addEventListener("gesturechange",e=>{ e.preventDefault(); if (!gs0 || ptrs.size) return; const p=vpPt(e); zoomAt(p.x, p.y, gs0.s*e.scale/tv.s); });
+tvp.addEventListener("gestureend",e=>{ e.preventDefault(); gs0=null; });
+addEventListener("resize",()=>{ if (openTree) applyView(); });
+
 /* ---------- merge (used by live sync and backups) ---------- */
 function merge(o){
   let wins=0, mantras=0, dirty=false;
@@ -811,6 +1160,17 @@ function merge(o){
     if (!r || typeof r.s!=="string" || typeof r.d!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.d)) continue;
     const ex=S.slog[k];
     if (!ex || (+r.u||0)>(ex.u||0)){ S.slog[k]={s:r.s, d:r.d, v:+r.v||0, u:+r.u||0}; dirty=true; }
+  }
+  for (const [id,t] of Object.entries(o.trees||{})){
+    if (!t || typeof t.owner!=="string") continue;
+    const ex=S.trees[id], clean={owner:t.owner, t:+t.t||0, u:+t.u||0};
+    if (!ex || clean.u>(ex.u||0)){ S.trees[id]=clean; dirty=true; }
+  }
+  for (const [id,n] of Object.entries(o.tnodes||{})){
+    if (!n || typeof n.tr!=="string" || typeof n.text!=="string") continue;
+    if (gest && gest.kind==="node" && gest.id===id) continue;   // a box being dragged right now
+    const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), u:+n.u||0};
+    if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
   }
   return {wins, mantras, dirty};
 }
@@ -876,7 +1236,7 @@ function remoteAsExport(){
     (entries[r.d]||(entries[r.d]=[])).push({id, by:r.by, text:r.text, t:r.t, u:r.u});
   }
   return {entries, mantras:Object.entries(remote.mantras||{}).map(([id,m])=>Object.assign({id},m)),
-    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}};
+    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}, trees:remote.trees||{}, tnodes:remote.tnodes||{}};
 }
 // Send anything this phone has that the shared journal doesn't (or has an older copy of).
 function diffUp(){
@@ -889,19 +1249,36 @@ function diffUp(){
   for (const [id,n] of Object.entries(S.people)) if (n && rp[id]!==n) up["people/"+id]=n;
   for (const [id,s] of Object.entries(S.streaks)){ const r=rs[id]; if (!r || (r.u||0)<(s.u||0)) up["streaks/"+id]=s; }
   for (const [k,l] of Object.entries(S.slog)){ const r=rl[k]; if (!r || (r.u||0)<(l.u||0)) up["slog/"+k]=l; }
+  const rt=R.trees||{}, rn=R.tnodes||{};
+  for (const [id,t] of Object.entries(S.trees)){ const r=rt[id]; if (!r || (r.u||0)<(t.u||0)) up["trees/"+id]={owner:t.owner, t:t.t||0, u:t.u||0}; }
+  for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), u:n.u||0}; }
   return up;
+}
+// false = the database rules refused it
+async function patchUp(up){
+  const res=await fetch(jUrl(),{method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(up)});
+  if (res.status===401||res.status===403) return false;
+  if (!res.ok) throw new Error("HTTP "+res.status);
+  for (const [k,v] of Object.entries(up)) setPath(k,v);
+  return true;
 }
 async function pushMissing(){
   if (!syncOn() || !live) return;
   if (pushing){ pushAgain=true; return; }
-  const up=diffUp(); if (!Object.keys(up).length){ pendingName=false; return; }
+  const all=diffUp(); if (!Object.keys(all).length){ pendingName=false; return; }
+  // Roadmaps go up separately, so a database without the roadmap rules yet still syncs everything else.
+  const core={}, rm={};
+  for (const [k,v] of Object.entries(all)) (/^(trees|tnodes)\//.test(k) ? rm : core)[k]=v;
   pushing=true;
   try{
-    const res=await fetch(jUrl(),{method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(up)});
-    if (res.status===401||res.status===403){ pushing=false; setStatus("bad"); return; }
-    if (!res.ok) throw new Error("HTTP "+res.status);
-    for (const [k,v] of Object.entries(up)) setPath(k,v);
-    pendingName=false;
+    if (Object.keys(core).length){
+      if (!await patchUp(core)){ pushing=false; setStatus("bad"); return; }
+      pendingName=false;
+    }
+    if (Object.keys(rm).length){
+      const was=treesBlocked; treesBlocked = !(await patchUp(rm));
+      if (was!==treesBlocked) renderRoadmapNotice();
+    }
   }catch(e){ clearTimeout(retryT); retryT=setTimeout(pushMissing,15000); }
   pushing=false;
   if (pushAgain){ pushAgain=false; pushMissing(); }
@@ -1011,7 +1388,7 @@ $("#gcalBtn").addEventListener("click",()=>{
 /* ---------- backup ---------- */
 function exportObj(){
   return {app:APP_ID, v:2, exported:new Date().toISOString(), from:{id:S.me, name:S.me?nameOf(S.me):""},
-    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, del:S.del};
+    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, trees:S.trees, tnodes:S.tnodes, del:S.del};
 }
 function exportName(){ return "mantras-backup-"+todayStr()+".json"; }
 $("#exportBtn").addEventListener("click", async ()=>{
@@ -1043,7 +1420,8 @@ $("#wipeBtn").addEventListener("click",()=>{
 /* ---------- boot ---------- */
 // if this phone's name was removed (here or on another phone), ask for a name again
 function checkMe(){ if (S.me && S.del[S.me]){ S.me=""; save(); if (!$("#picker").classList.contains("open")) openPicker(); } }
-function renderAll(){ checkMe(); renderCalendar(); renderMantras(); renderSheet(); if (curView==="streaks") renderStreaks(); refreshG(); if ($("#picker").classList.contains("open")) renderPicker(); if (curView==="settings") renderNameList(); setStatus(); }
+function renderAll(){ checkMe(); renderCalendar(); renderMantras(); renderSheet(); if (curView==="streaks") renderStreaks();
+  if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps(); if (openTree && !gest) renderTree(); refreshG(); if ($("#picker").classList.contains("open")) renderPicker(); if (curView==="settings") renderNameList(); setStatus(); }
 // For updates arriving from the other phone: don't disturb a mantra being edited or a form being filled in.
 function softRender(){
   checkMe(); renderCalendar(); if (!document.activeElement?.closest?.("#sheet")) renderSheet(); if (!editingMantra) renderMantras();
@@ -1051,6 +1429,8 @@ function softRender(){
   if (gRender && !document.activeElement?.closest?.("#gSheet")) refreshG();
   if ($("#picker").classList.contains("open")) renderPicker();
   if (curView==="settings") renderNameList();
+  if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps();
+  if (openTree && !gest) renderTree();
 }
 renderAll();
 (function(){

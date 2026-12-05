@@ -38,6 +38,18 @@
             ".write": "$code.length >= 32 && newData.exists()",
             ".validate": "newData.child('s').isString() && newData.child('d').isString() && newData.child('v').isNumber()"
           }
+        },
+        "trees": {
+          "$id": {
+            ".write": "$code.length >= 32 && newData.exists() && (!data.exists() || data.child('owner').val() == newData.child('owner').val())",
+            ".validate": "newData.child('owner').isString() && newData.child('owner').val().length <= 40 && newData.child('t').isNumber() && newData.child('u').isNumber()"
+          }
+        },
+        "tnodes": {
+          "$id": {
+            ".write": "$code.length >= 32 && newData.exists() && (!data.exists() || data.child('tr').val() == newData.child('tr').val())",
+            ".validate": "newData.child('tr').isString() && newData.child('p').isString() && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('u').isNumber()"
+          }
         }
       }
     }

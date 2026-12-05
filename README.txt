@@ -9,8 +9,9 @@ ALREADY UPLOADED THE OLD VERSION? UPDATE IT
      the old ones. Then "Commit changes". If font-italic.woff2 is there from
      an earlier update, it's no longer used and can be deleted or left.
   3. In Firebase: Realtime Database > Rules tab. Replace everything with the
-     new firebase-rules.json and tap Publish (streaks need the new rules;
-     skip this if you already did it for the streaks update).
+     new firebase-rules.json and tap Publish. Goal roadmaps need the
+     December 2026 rules to sync; until then they stay on the phone that
+     made them and everything else keeps syncing.
   4. Wait a minute, then fully close and reopen the app on each phone,
      twice if needed. Your saved logs and sync carry over.
   If the old version still shows: make sure the files on GitHub are the new
@@ -81,6 +82,18 @@ USING IT
     kept. Each one is signed with your name. Tap one of yours to edit or
     delete it; others' are read-only. The font is Cormorant Garamond (free,
     see FONT-LICENSE.txt) and works offline.
+
+  - Goal roadmap (bottom right): pick a name to see that person's roadmaps.
+    On your own page, "Add new roadmap" asks for the ultimate goal, which
+    becomes the top box. Open a roadmap to see it full screen: drag to move
+    around, pinch (or the + and - buttons, or Ctrl + scroll on a computer) to
+    zoom, and the corners button to see the whole roadmap. Tap Edit on your own
+    roadmap, then tap a box for Edit text, Add child (up to 5 per box) and
+    Delete (deleting a box also deletes the boxes below it; on the top box it
+    deletes the whole roadmap). Drag a box to move it. Tap Done for view mode.
+    Everyone can view everyone's roadmaps but only change their own in the
+    app. As with names, this isn't a lock: the database has no logins, so it
+    can't check who is who.
 
 GOOD TO KNOW
   - Privacy: no login. The invite holds a 32-character random code, and the

@@ -9,10 +9,10 @@ ALREADY UPLOADED THE OLD VERSION? UPDATE IT
      the old ones. Then "Commit changes". If font-italic.woff2 is there from
      an earlier update, it's no longer used and can be deleted or left.
   3. In Firebase: Realtime Database > Rules tab. Replace everything with the
-     new firebase-rules.json and tap Publish. Goal roadmaps, cheers and phone
-     notifications need the December 2026 rules; until then roadmaps and
-     cheers stay on the phone that made them, notifications can't be turned
-     on, and everything else keeps syncing.
+     new firebase-rules.json and tap Publish. Goal roadmaps, cheers, pattern
+     locks and phone notifications need the December 2026 rules; until then
+     roadmaps, cheers and patterns stay on the phone that made them,
+     notifications can't be turned on, and everything else keeps syncing.
   4. Wait a minute, then fully close and reopen the app on each phone,
      twice if needed. Your saved logs and sync carry over.
   If the old version still shows: make sure the files on GitHub are the new
@@ -130,6 +130,14 @@ USING IT
     several through the day. Google Calendar alerts follow your own Google
     Calendar notification setting; on Android, use the Google Calendar
     button.
+  - Pattern lock: Settings > Pattern lock > Set a pattern. Draw across the
+    dots (at least 4), or tap them in order and tap Done, then draw it again.
+    After that, picking your name on any synced phone asks for the pattern.
+    Change pattern and Remove pattern ask for the current one first. Forgot
+    it? Tap Forgot pattern on the lock screen and draw a new one. This keeps
+    names from getting mixed up; it isn't a password, since anyone with the
+    invite can reset it. Only a scrambled (hashed) copy is saved. Needs the
+    December 2026 rules to reach the other phones.
   - Removing a name: Settings > Names > Edit names, then Remove next to it.
     The confirm says how many notes, mantras and streaks go with it. That name
     and everything it added disappear from every phone. Anyone with the journal can do this, so only
@@ -149,6 +157,7 @@ USING IT
     roadmap, then tap a box for Edit text, Target date, Add subgroup (up to 5
     per box) and Delete (deleting a box also deletes the boxes below it; on
     the top box it deletes the whole roadmap). Drag a box to move it. Tap Done for view mode.
+    Straight lines run from each box to the middle of the boxes below it.
     The circle beside each box checks it off and crosses out its text, along
     with every box below it. Unchecking a box also unchecks the boxes above it.
     A box with subgroups shows how many of the boxes below it are done, like

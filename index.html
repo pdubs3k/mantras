@@ -167,6 +167,22 @@ textarea:focus,input:focus,select:focus{outline:2px solid var(--hi);outline-offs
 /* Name picker */
 #picker{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;display:none}
 #picker.open{display:block}
+.pick .plock{float:right;width:16px;height:16px;margin-top:4px;opacity:.75}
+#lockPad{position:fixed;inset:0;background:var(--bg);z-index:60;overflow:auto;display:none}
+#lockPad.open{display:block}
+.padwrap{text-align:center;padding-top:calc(44px + env(safe-area-inset-top))}
+#padHint{min-height:1.4em;margin-top:6px}
+#padHint.bad{color:#ffd9d4}
+#padGrid{position:relative;width:min(280px,78vw);aspect-ratio:1/1;margin:26px auto 18px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#padLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#padLines polyline{fill:none;stroke:var(--hi);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.pdot{position:absolute;width:24%;height:24%;margin:-12% 0 0 -12%;border:0;padding:0;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pdot::after{content:"";width:30%;height:30%;border-radius:50%;background:var(--muted);transition:transform .12s}
+.pdot.on::after{background:var(--hi);transform:scale(1.45)}
+.pdot:focus-visible{outline:2px solid var(--hi);outline-offset:-4px}
+#padGrid.bad .pdot.on::after{background:#ffd9d4}
+#padGrid.bad polyline{stroke:#ffd9d4}
+.padbtns{justify-content:center;gap:10px}
 .pick{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;font-size:1.15rem;font-weight:650;margin:8px 0}
 .pick.current{background:var(--hi);color:var(--on-hi);border-color:var(--hi)}
 .rm{border:0;background:transparent;color:var(--muted);text-decoration:underline;padding:8px 6px;font-size:.9rem;flex:0 0 auto}
@@ -261,6 +277,22 @@ body.tree-open nav.tabs{display:none}
       </div>
       <button class="btn block" id="addNameBtn">Add name</button>
     </div>
+  </div>
+</div>
+
+<!-- ===================== PATTERN LOCK ===================== -->
+<div id="lockPad" role="dialog" aria-modal="true" aria-labelledby="padTitle">
+  <div class="wrap padwrap">
+    <h2 id="padTitle"></h2>
+    <p class="sub" id="padHint" aria-live="polite"></p>
+    <div id="padGrid">
+      <svg id="padLines" viewBox="0 0 300 300" aria-hidden="true"><polyline points=""/></svg>
+    </div>
+    <div class="row padbtns">
+      <button class="btn secondary" id="padCancel">Cancel</button>
+      <button class="btn" id="padDone">Done</button>
+    </div>
+    <button class="btn ghost" id="padForgot">Forgot pattern?</button>
   </div>
 </div>
 
@@ -364,6 +396,11 @@ body.tree-open nav.tabs{display:none}
     <div class="card">
       <div class="top"><h2>Names</h2><button class="btn ghost" id="editNamesBtn">Edit names</button></div>
       <div id="nameList"></div>
+    </div>
+
+    <div class="card" id="lockCard">
+      <h2>Pattern lock</h2>
+      <div id="lockBody"></div>
     </div>
 
     <div class="card" id="syncCard">
@@ -508,7 +545,7 @@ function randCode(n=32){ const a="abcdefghijklmnopqrstuvwxyz0123456789"; const b
 function now(){ return Date.now(); }
 function blank(){
   return { me:"", start:DEFAULT_START, remTime:"20:00", remMantra:"", sync:null,
-    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, trees:{}, tnodes:{}, cheers:{}, del:{} };
+    people:{}, entries:{}, mantras:[], streaks:{}, slog:{}, trees:{}, tnodes:{}, cheers:{}, locks:{}, del:{} };
 }
 let S;
 function load(){
@@ -627,8 +664,16 @@ function closePicker(){ $("#picker").classList.remove("open"); }
 function renderPicker(){
   const box=$("#pickList"); box.textContent="";
   for (const p of livePeople()){
-    box.append(el("button",{class:"pick"+(p.id===S.me?" current":""), "data-pid":p.id, text:p.name, onclick:()=>{ S.me=p.id; save(); closePicker(); renderAll(); }}));
+    const lk=lockOf(p.id), b=el("button",{class:"pick"+(p.id===S.me?" current":""), "data-pid":p.id, "aria-label":p.name+(lk?", locked":""), onclick:()=>chooseMe(p.id)}, el("span",{text:p.name}));
+    if (lk){ const i=document.createElement("span"); i.innerHTML=LOCK_SVG; b.prepend(i.firstChild); }
+    box.append(b);
   }
+}
+// Picking a name that has a pattern asks for it first, unless it's the name already unlocked on this phone.
+function chooseMe(pid){
+  const go=()=>{ S.me=pid; unlockedMe=pid; save(); closePicker(); renderAll(); };
+  if (pid===S.me && unlockedMe===pid){ closePicker(); return; }
+  unlockAs(pid, go);
 }
 let editingNames=false;
 $("#editNamesBtn").addEventListener("click",()=>{ editingNames=!editingNames; renderNameList(); });
@@ -659,10 +704,133 @@ function removePerson(pid){
 $("#addNameBtn").addEventListener("click",()=>{
   const n=$("#newName").value.trim().slice(0,24); if(!n){ return; }
   const ex=livePeople().find(p=>p.name.toLowerCase()===n.toLowerCase());
-  if (ex){ S.me=ex.id; } else { const id=uid(); S.people[id]=n; S.me=id; }
+  if (ex){ $("#newName").value=""; chooseMe(ex.id); return; }
+  const id=uid(); S.people[id]=n; S.me=id; unlockedMe=id;
   $("#newName").value=""; closePicker(); changed();
 });
 $("#nameBtn").addEventListener("click",openPicker);
+
+/* ---------- pattern lock ----------
+   Each name can have a 3x3 dot pattern, asked whenever someone picks that name. Only a salted
+   SHA-256 hash is kept (and synced under locks/<name id>). It keeps names from being mixed up;
+   it isn't real security, since anyone with the journal can reset it. */
+const LOCK_SVG='<svg class="plock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>';
+const PAT_MIN=4;
+let unlockedMe="", locksBlocked=false;
+function lockOf(pid){ const l=S.locks&&S.locks[pid]; return l && /^[0-9a-f]{64}$/.test(l.h||"") ? l : null; }
+function hexBytes(n){ const b=new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+async function patHash(pid, salt, seq){
+  const buf=await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mantras-pattern|"+pid+"|"+salt+"|"+seq.join("")));
+  return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function patOk(pid, seq){ const l=lockOf(pid); return !l || (await patHash(pid, l.s||"", seq))===l.h; }
+async function setLock(pid, seq){ const salt=hexBytes(8); S.locks[pid]={h:await patHash(pid,salt,seq), s:salt, u:now()}; changed(); }
+function clearLock(pid){ S.locks[pid]={h:"", s:"", u:now()}; changed(); }
+function canHash(){ if (window.crypto && crypto.subtle && window.TextEncoder) return true; toast("This browser can't use a pattern"); return false; }
+
+/* the pad: draw across the dots, or tap them in order (or use the keyboard) and tap Done */
+const padGrid=$("#padGrid"), padLine=$("#padLines polyline");
+let padOpt=null, padSeq=[], padDrag=null, padBusy=false, padErrT=null;
+for (let i=0;i<9;i++){
+  const b=el("button",{class:"pdot",type:"button","data-i":i,"aria-label":"Dot "+(i+1),"aria-pressed":"false",
+    style:"left:"+((i%3)*100/3+100/6).toFixed(3)+"%;top:"+(Math.floor(i/3)*100/3+100/6).toFixed(3)+"%"});
+  b.addEventListener("click",e=>{ if (e.detail===0) padAdd(i); });   // keyboard; pointer taps are handled below
+  padGrid.append(b);
+}
+function padCenter(i){ return [50+100*(i%3), 50+100*Math.floor(i/3)]; }
+function padDraw(live){
+  const pts=padSeq.map(padCenter); if (live && pts.length) pts.push(live);
+  padLine.setAttribute("points", pts.map(p=>p.join(",")).join(" "));
+  padGrid.querySelectorAll(".pdot").forEach(b=>{ const on=padSeq.includes(+b.dataset.i); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on?"true":"false"); });
+  $("#padDone").disabled=!padSeq.length || padBusy;
+}
+function padAdd(i){
+  if (i<0 || i>8 || padSeq.includes(i) || padBusy) return;
+  if (padGrid.classList.contains("bad")) padClear();
+  const last=padSeq[padSeq.length-1];
+  if (last!=null){   // passing straight over a dot picks it up too
+    const ax=last%3, ay=Math.floor(last/3), bx=i%3, by=Math.floor(i/3);
+    if ((ax+bx)%2===0 && (ay+by)%2===0){ const m=(ay+by)/2*3+(ax+bx)/2; if (!padSeq.includes(m)) padSeq.push(m); }
+  }
+  padSeq.push(i); padDraw();
+}
+function padClear(){ clearTimeout(padErrT); padSeq=[]; padGrid.classList.remove("bad"); padDraw(); }
+function padPoint(e){ const r=padGrid.getBoundingClientRect(); return r.width ? [(e.clientX-r.left)/r.width*300, (e.clientY-r.top)/r.height*300] : null; }
+function padDotAt(pt){
+  if (!pt) return -1;
+  const c=Math.round(pt[0]/100-.5), r=Math.round(pt[1]/100-.5);
+  if (c<0||c>2||r<0||r>2) return -1;
+  return Math.hypot(pt[0]-(50+100*c), pt[1]-(50+100*r))<38 ? r*3+c : -1;
+}
+padGrid.addEventListener("pointerdown",e=>{
+  if (padBusy || e.button>0) return;
+  e.preventDefault(); try{ padGrid.setPointerCapture(e.pointerId); }catch(err){}
+  if (padGrid.classList.contains("bad")) padClear();
+  padDrag={n:padSeq.length}; padAdd(padDotAt(padPoint(e)));
+});
+padGrid.addEventListener("pointermove",e=>{ if (!padDrag) return; const pt=padPoint(e); padAdd(padDotAt(pt)); padDraw(pt); });
+function padUp(){ if (!padDrag) return; const added=padSeq.length-padDrag.n; padDrag=null; padDraw(); if (added>=2) padSubmit(); }
+padGrid.addEventListener("pointerup",padUp); padGrid.addEventListener("pointercancel",padUp);
+async function padSubmit(){
+  if (!padOpt || !padSeq.length || padBusy) return;
+  const seq=padSeq.slice(); padBusy=true; padDraw();
+  try{ await padOpt.done(seq); }catch(e){ padError("Something went wrong. Try again."); }
+  padBusy=false; padDraw();
+}
+function padError(msg){
+  const h=$("#padHint"); h.textContent=msg; h.classList.add("bad"); padGrid.classList.add("bad");
+  clearTimeout(padErrT); padErrT=setTimeout(()=>{ if (padGrid.classList.contains("bad")) padClear(); }, 1100);
+}
+function padShow(o){
+  padOpt=o; padClear();
+  $("#padTitle").textContent=o.title; const h=$("#padHint"); h.textContent=o.hint||""; h.classList.remove("bad");
+  $("#padForgot").classList.toggle("hidden", !o.forgot);
+  $("#lockPad").classList.add("open");
+}
+function padClose(){ padOpt=null; padClear(); $("#lockPad").classList.remove("open"); }
+$("#padDone").addEventListener("click", padSubmit);
+$("#padCancel").addEventListener("click",()=>{ const o=padOpt; padClose(); if (o && o.cancel) o.cancel(); });
+$("#padForgot").addEventListener("click",()=>{ if (padOpt && padOpt.forgot) padOpt.forgot(); });
+
+// ask for pid's pattern, then run then(); a name without a pattern goes straight through
+function unlockAs(pid, then){
+  if (!lockOf(pid)){ then(); return; }
+  if (!canHash()) return;
+  const name=nameOf(pid);
+  padShow({title:"Draw "+name+"'s pattern", hint:"",
+    forgot:()=>{ if (confirm("Reset the pattern for "+name+"? You'll draw a new one now.")) setPattern(pid, then, "Draw a new pattern for "+name); },
+    done:async seq=>{ if (await patOk(pid, seq)){ padClose(); then(); } else padError("Wrong pattern. Try again."); }});
+}
+// draw a new pattern twice; saving it replaces the old one
+function setPattern(pid, then, title){
+  if (!canHash()) return;
+  const first=()=>padShow({title:title||"Draw a new pattern", hint:"Connect at least "+PAT_MIN+" dots.",
+    done:async seq=>{
+      if (seq.length<PAT_MIN){ padError("Connect at least "+PAT_MIN+" dots."); return; }
+      padShow({title:"Draw it again", hint:"",
+        done:async again=>{
+          if (again.join("")!==seq.join("")){ first(); padError("That didn't match. Start again."); return; }
+          await setLock(pid, seq); padClose(); toast("Pattern saved"); if (then) then();
+        }});
+    }});
+  first();
+}
+function renderLock(){
+  const box=$("#lockBody"); if (!box) return; box.textContent="";
+  if (!S.me){ box.append(el("p",{class:"hint",text:"Pick your name first."})); return; }
+  const name=nameOf(S.me), mine=()=>{ unlockedMe=S.me; renderLock(); renderPicker(); };
+  if (lockOf(S.me)){
+    box.append(el("p",{class:"hint",text:name+" is locked. The pattern is asked whenever someone picks "+name+", on any synced phone."}),
+      el("div",{class:"row wrapx",style:"margin-top:10px"},
+        el("button",{class:"btn secondary",id:"lockChange",text:"Change pattern",onclick:()=>unlockAs(S.me,()=>setPattern(S.me,mine))}),
+        el("button",{class:"btn ghost",id:"lockRemove",text:"Remove pattern",onclick:()=>unlockAs(S.me,()=>{ clearLock(S.me); renderLock(); toast("Pattern removed"); })})));
+  } else {
+    box.append(el("p",{class:"hint",text:"Draw a pattern for "+name+", like a phone's lock screen. It's asked whenever someone picks "+name+", so nobody uses it by mistake."}),
+      el("div",{class:"row wrapx",style:"margin-top:10px"}, el("button",{class:"btn",id:"lockSet",text:"Set a pattern",onclick:()=>setPattern(S.me,mine)})));
+  }
+  box.append(el("p",{class:"hint",text:"Forgot it? Tap Forgot pattern on the lock screen and draw a new one."}));
+  if (locksBlocked) box.append(el("p",{class:"hint",text:"Paste the newest firebase-rules.json in Firebase so the pattern reaches the other phones. Until then it only works on this phone."}));
+}
 
 /* ---------- calendar ---------- */
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -1456,14 +1624,23 @@ function nodeMeta(n){
   parts.forEach((p,i)=>{ if (i) m.append(" · "); m.append(p); });
   return m;
 }
+/* a straight line from the parent box toward the center of the child box, starting and ending at the two boxes' edges */
+function lineSeg(p, ph, c, ch){
+  const r=v=>Math.round(v*10)/10;
+  const pw=(p.p?NODE_W:ROOT_W)/2, cw=(c.p?NODE_W:ROOT_W)/2, phh=(ph||48)/2, chh=(ch||48)/2;
+  const px=p.x, py=p.y+phh, cx=c.x, cy=c.y+chh, dx=cx-px, dy=cy-py;
+  if (!dx && !dy) return null;
+  const tp=Math.min(dx?pw/Math.abs(dx):Infinity, dy?phh/Math.abs(dy):Infinity);
+  const tc=Math.min(dx?cw/Math.abs(dx):Infinity, dy?chh/Math.abs(dy):Infinity);
+  if (tp+tc>=1) return null;   // the boxes overlap
+  return [r(px+tp*dx), r(py+tp*dy), r(cx-tc*dx), r(cy-tc*dy)];
+}
 function drawLines(){
   const svg=$("#tlines"); if (!svg) return; svg.textContent="";
   for (const id of Object.keys(nodeH)){
     const n=S.tnodes[id]; if (!n || !n.p || !(n.p in nodeH)) continue;
-    const p=S.tnodes[n.p], x1=p.x, y1=p.y+nodeH[n.p], x2=n.x, y2=n.y;
-    const m=y1+Math.min(35,(y2-y1)/2);
-    const d = y2>y1+16 ? "M"+x1+" "+y1+"V"+m+"H"+x2+"V"+y2 : "M"+x1+" "+y1+"L"+x2+" "+y2;
-    const path=document.createElementNS(SVGNS,"path"); path.setAttribute("d",d); svg.append(path);
+    const seg=lineSeg(S.tnodes[n.p], nodeH[n.p], n, nodeH[id]); if (!seg) continue;
+    const path=document.createElementNS(SVGNS,"path"); path.setAttribute("d","M"+seg[0]+" "+seg[1]+"L"+seg[2]+" "+seg[3]); svg.append(path);
   }
 }
 function applyView(){ $("#tworld").style.transform="translate("+tv.tx+"px,"+tv.ty+"px) scale("+tv.s+")"; }
@@ -1752,6 +1929,11 @@ function merge(o){
     const ex=S.tnodes[id], clean={tr:n.tr, p:String(n.p||""), text:n.text.slice(0,1000), x:finite(n.x), y:finite(n.y), d:+n.d||0, db:/^[\w-]{1,40}$/.test(n.db)?n.db:"", due:/^\d{4}-\d{2}-\d{2}$/.test(n.due)?n.due:"", lk:/^[\w-]{1,41}$/.test(n.lk)?n.lk:"", u:+n.u||0};
     if (!ex || clean.u>(ex.u||0)){ S.tnodes[id]=clean; dirty=true; }
   }
+  for (const [pid,l] of Object.entries(o.locks||{})){
+    if (!l || !/^[\w-]{1,40}$/.test(pid) || typeof l.h!=="string" || !/^([0-9a-f]{64})?$/.test(l.h)) continue;
+    const ex=S.locks[pid], clean={h:l.h, s:/^[0-9a-f]{0,32}$/.test(l.s||"")?(l.s||""):"", u:+l.u||0};
+    if (!ex || clean.u>(ex.u||0)){ S.locks[pid]=clean; dirty=true; }
+  }
   for (const [id,c] of Object.entries(o.cheers||{})){
     if (!c || !/^[\w-]{1,40}$/.test(c.n) || !/^[\w-]{1,40}$/.test(c.by) || id!==c.n+"_"+c.by) continue;
     const ex=S.cheers[id], clean={n:c.n, by:c.by, t:+c.t||0, u:+c.u||0};
@@ -1821,7 +2003,7 @@ function remoteAsExport(){
     (entries[r.d]||(entries[r.d]=[])).push({id, by:r.by, text:r.text, t:r.t, u:r.u});
   }
   return {entries, mantras:Object.entries(remote.mantras||{}).map(([id,m])=>Object.assign({id},m)),
-    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}, trees:remote.trees||{}, tnodes:remote.tnodes||{}, cheers:remote.cheers||{}};
+    del:remote.del||{}, people:remote.people||{}, streaks:remote.streaks||{}, slog:remote.slog||{}, trees:remote.trees||{}, tnodes:remote.tnodes||{}, cheers:remote.cheers||{}, locks:remote.locks||{}};
 }
 // Send anything this phone has that the shared journal doesn't (or has an older copy of).
 function diffUp(){
@@ -1839,6 +2021,8 @@ function diffUp(){
   for (const [id,n] of Object.entries(S.tnodes)){ const r=rn[id]; if (!r || (r.u||0)<(n.u||0)) up["tnodes/"+id]={tr:n.tr, p:n.p||"", text:n.text, x:finite(n.x), y:finite(n.y), d:+n.d||0, db:n.db||"", due:n.due||"", lk:n.lk||"", u:n.u||0}; }
   const rc=R.cheers||{};
   for (const [id,c] of Object.entries(S.cheers||{})){ const r=rc[id]; if (!r || (r.u||0)<(c.u||0)) up["cheers/"+id]={n:c.n, by:c.by, t:+c.t||0, u:c.u||0}; }
+  const rk=R.locks||{};
+  for (const [id,l] of Object.entries(S.locks||{})){ const r=rk[id]; if (!r || (r.u||0)<(l.u||0)) up["locks/"+id]={h:l.h||"", s:l.s||"", u:l.u||0}; }
   return up;
 }
 // false = the database rules refused it
@@ -1854,8 +2038,8 @@ async function pushMissing(){
   if (pushing){ pushAgain=true; return; }
   const all=diffUp(); if (!Object.keys(all).length){ pendingName=false; return; }
   // Roadmaps go up separately, so a database without the roadmap rules yet still syncs everything else.
-  const core={}, rm={};
-  for (const [k,v] of Object.entries(all)) (/^(trees|tnodes|cheers)\//.test(k) ? rm : core)[k]=v;
+  const core={}, rm={}, lk={};
+  for (const [k,v] of Object.entries(all)) (/^locks\//.test(k) ? lk : /^(trees|tnodes|cheers)\//.test(k) ? rm : core)[k]=v;
   pushing=true;
   try{
     if (Object.keys(core).length){
@@ -1865,6 +2049,10 @@ async function pushMissing(){
     if (Object.keys(rm).length){
       const was=treesBlocked; treesBlocked = !(await patchUp(rm));
       if (was!==treesBlocked) renderRoadmapNotice();
+    }
+    if (Object.keys(lk).length){
+      const was=locksBlocked; locksBlocked = !(await patchUp(lk));
+      if (was!==locksBlocked && curView==="settings") renderLock();
     }
   }catch(e){ clearTimeout(retryT); retryT=setTimeout(pushMissing,15000); }
   pushing=false;
@@ -1910,7 +2098,7 @@ function renderSyncCard(){
 /* ---------- settings ---------- */
 function renderSettings(){
   $("#myName").value=S.me?nameOf(S.me):""; $("#startMonth").value=S.start; $("#remTime").value=S.remTime||"20:00";
-  editingNames=false; renderNameList();
+  editingNames=false; renderNameList(); renderLock();
   renderRemMantra();
   renderSyncCard(); renderBackupInfo(); renderPush();
 }
@@ -2096,7 +2284,7 @@ function renderPush(){
 /* ---------- backup ---------- */
 function exportObj(){
   return {app:APP_ID, v:2, exported:new Date().toISOString(), from:{id:S.me, name:S.me?nameOf(S.me):""},
-    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, trees:S.trees, tnodes:S.tnodes, cheers:S.cheers, del:S.del};
+    people:S.people, entries:S.entries, mantras:S.mantras, streaks:S.streaks, slog:S.slog, trees:S.trees, tnodes:S.tnodes, cheers:S.cheers, locks:S.locks, del:S.del};
 }
 function exportName(){ return "mantras-backup-"+todayStr()+".json"; }
 async function saveBackup(){
@@ -2127,7 +2315,7 @@ function importText(text){
   if (!o || o.app!==APP_ID || typeof o.entries!=="object" || !Array.isArray(o.mantras)){ toast("Not a backup file"); return; }
   if (o.from && o.from.id && o.from.name && !(o.people||{})[o.from.id]) { o.people=Object.assign({},o.people,{[o.from.id]:o.from.name}); }
   const r = merge(o);
-  if (!S.me && o.from && typeof o.from.id==="string" && S.people[o.from.id]) S.me=o.from.id;
+  if (!S.me && o.from && typeof o.from.id==="string" && S.people[o.from.id] && !lockOf(o.from.id)) S.me=o.from.id;
   changed();
   toast("Restored "+r.wins+" log"+(r.wins===1?"":"s"));
 }
@@ -2142,14 +2330,14 @@ $("#wipeBtn").addEventListener("click",()=>{
 // if this phone's name was removed (here or on another phone), ask for a name again
 function checkMe(){ if (S.me && S.del[S.me]){ S.me=""; save(); if (!$("#picker").classList.contains("open")) openPicker(); } }
 function renderAll(){ checkMe(); renderCalendar(); renderBackupInfo(); renderMantras(); renderSheet(); if (curView==="streaks") renderStreaks();
-  if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps(); if (openTree && !gest) renderTree(); refreshG(); if ($("#picker").classList.contains("open")) renderPicker(); if (curView==="settings") renderNameList(); setStatus(); }
+  if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps(); if (openTree && !gest) renderTree(); refreshG(); if ($("#picker").classList.contains("open")) renderPicker(); if (curView==="settings"){ renderNameList(); renderLock(); } setStatus(); }
 // For updates arriving from the other phone: don't disturb a mantra being edited or a form being filled in.
 function softRender(){
   checkMe(); renderCalendar(); if (!document.activeElement?.closest?.("#sheet")) renderSheet(); if (!editingMantra) renderMantras();
   if (curView==="streaks" && !document.activeElement?.matches?.("#people input")) renderStreaks();
   if (gRender && !document.activeElement?.closest?.("#gSheet")) refreshG();
   if ($("#picker").classList.contains("open")) renderPicker();
-  if (curView==="settings"){ renderNameList(); renderPush(); }
+  if (curView==="settings"){ renderNameList(); renderLock(); renderPush(); }
   if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps();
   if (openTree && !gest) renderTree();
 }

@@ -10,7 +10,8 @@ const CODE_RE = /^[a-z0-9]{32,64}$/;
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|\.)push\.apple\.com$/,
   /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
 const WINDOW = 360; // a late run still sends up to 6 hours after the set time
-const TITLE = "Update your streaks and read your mantras";
+const TITLE = "Update your streaks";
+const BODY = "Tap to log today.";
 
 const say = m => console.log(m);
 const stop = m => { say("::notice::" + m); process.exit(0); };
@@ -36,12 +37,6 @@ export function readKey(raw) {
   if (!HOST_RE.test(j.h || "") || !CODE_RE.test(j.c || "") || typeof j.pub !== "string" || typeof j.priv !== "string") throw new Error("bad key");
   return j;
 }
-function pickMantra(mantras, del) {
-  const live = Object.entries(mantras || {}).filter(([id, m]) => m && typeof m.text === "string" && m.text.trim() && !(del && del[id]));
-  if (!live.length) return "Tap to open mantras.";
-  const t = live[Math.floor(Math.random() * live.length)][1].text.replace(/\s+/g, " ").trim();
-  return t.length > 178 ? t.slice(0, 177) + "…" : t;
-}
 
 export async function main() {
   const raw = process.env.MANTRAS_PUSH || "";
@@ -51,7 +46,7 @@ export async function main() {
   const base = `https://${key.h}/journals/${key.c}`;
   const get = async p => { const r = await fetch(`${base}/${p}.json`); if (!r.ok) throw new Error(`database said ${r.status}`); return r.json(); };
   const send = (p, method, body) => fetch(`${base}/${p}.json`, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const [cfg, subs, mantras, del] = await Promise.all(["pushcfg", "push", "mantras", "del"].map(get));
+  const [cfg, subs] = await Promise.all(["pushcfg", "push"].map(get));
   if (!cfg || cfg.pub !== key.pub) stop("The key in GitHub doesn't match the app. In the app, tap Set up again under Phone notifications, then replace the MANTRAS_PUSH secret.");
   webpush.setVapidDetails("https://github.com/" + (process.env.GITHUB_REPOSITORY || "pdubs3k/mantras"), key.pub, key.priv);
   const test = process.env.TEST === "1" || process.env.TEST === "true";
@@ -60,7 +55,7 @@ export async function main() {
     if (!/^[a-f0-9]{24}$/.test(id) || !rec || !okEndpoint(rec.ep) || !rec.k || !rec.a) continue;
     const day = test ? localNow(rec.tz || "UTC").date : isDue(rec);
     if (!day) { waiting++; continue; }
-    const body = JSON.stringify({ title: TITLE, body: pickMantra(mantras, del) });
+    const body = JSON.stringify({ title: TITLE, body: BODY });
     try {
       await webpush.sendNotification({ endpoint: rec.ep, keys: { p256dh: rec.k, auth: rec.a } }, body, { TTL: 4 * 3600, urgency: "normal" });
       sent++;

@@ -451,7 +451,7 @@ body.tree-open nav.tabs{display:none}
 
     <div class="card" id="pushCard">
       <h2>Phone notifications</h2>
-      <p class="hint">A regular notification from the app at the time you pick, reminding you to update your streaks and read your mantras. Your GitHub repository's free timer sends it, so it can come up to about half an hour late.</p>
+      <p class="hint">A regular notification from the app at the time you pick, reminding you to log today and update your streaks. For mantras at set times of day, use the calendar button by each mantra. Your GitHub repository's free timer sends it, so it can come up to about half an hour late.</p>
       <div id="pushBody"></div>
     </div>
 
@@ -2228,8 +2228,8 @@ async function pushTime(v){
     if (await pushWrite("push/"+id,"PATCH",ch)){ Object.assign(remote.push[id], ch); toast("Time saved"); } }
 }
 async function pushTest(){
-  try { const reg=await navigator.serviceWorker.ready, ms=liveMantras(), m=ms.length?ms[Math.floor(Math.random()*ms.length)]:null;
-    await reg.showNotification(REM_TEXT, {body:m?m.text.replace(/\s+/g," ").trim().slice(0,178):"Tap to open mantras.", icon:"icon-192.png", badge:"icon-192.png", tag:"mantras-test"});
+  try { const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification("Update your streaks", {body:"Tap to log today.", icon:"icon-192.png", badge:"icon-192.png", tag:"mantras-test"});
   } catch(e){ toast("This phone couldn't show one"); }
 }
 function renderPush(){

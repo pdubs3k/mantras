@@ -56,6 +56,16 @@
             ".write": "$code.length >= 32 && newData.exists() && (!data.exists() || (data.child('by').val() == newData.child('by').val() && data.child('n').val() == newData.child('n').val()))",
             ".validate": "newData.child('n').isString() && newData.child('by').isString() && newData.child('by').val().length <= 40 && newData.child('t').isNumber() && newData.child('u').isNumber()"
           }
+        },
+        "pushcfg": {
+          ".write": "$code.length >= 32 && newData.exists()",
+          ".validate": "newData.child('pub').isString() && newData.child('pub').val().length <= 120 && newData.child('u').isNumber()"
+        },
+        "push": {
+          "$id": {
+            ".write": "$code.length >= 32 && $id.length <= 40",
+            ".validate": "newData.child('ep').isString() && newData.child('ep').val().beginsWith('https://') && newData.child('ep').val().length <= 1000 && newData.child('k').isString() && newData.child('k').val().length <= 200 && newData.child('a').isString() && newData.child('a').val().length <= 100 && newData.child('time').isString() && newData.child('time').val().length <= 5 && newData.child('tz').isString() && newData.child('tz').val().length <= 64"
+          }
         }
       }
     }

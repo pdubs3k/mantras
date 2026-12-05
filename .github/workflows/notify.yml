@@ -1,0 +1,46 @@
+name: Phone notifications
+
+# Every 15 minutes GitHub runs push/send.mjs, which sends each phone its reminder once a day
+# after the time set in the app. GitHub's free timer can run late, so a reminder can come late too.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send to every phone now, as a test"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: phone-notifications
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the sender
+        working-directory: push
+        run: npm install --no-save --no-audit --no-fund web-push@3.6.7
+      - name: Send reminders
+        working-directory: push
+        run: node send.mjs
+        env:
+          MANTRAS_PUSH: ${{ secrets.MANTRAS_PUSH }}
+          TEST: ${{ inputs.test && '1' || '' }}
+      # GitHub pauses timers in repositories with no changes for 60 days; this keeps it switched on.
+      - name: Keep the timer on
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/notify.yml/enable" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

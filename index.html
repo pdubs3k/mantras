@@ -187,6 +187,10 @@ nav.tabs button.active{color:#fff;background:var(--surface-2)}
 details summary{cursor:pointer;font-weight:650;padding:4px 0}
 .hidden{display:none!important}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;word-break:break-all;background:var(--surface-2);padding:8px 10px;border-radius:10px;margin-top:8px}
+#pushBody .steps{margin:8px 0 0;padding-left:1.3em;font-size:.9rem;line-height:1.45}
+#pushBody .steps li{margin:3px 0}
+#pushBody .code{max-height:6.5em;overflow:auto;user-select:all;-webkit-user-select:all}
+#pushBody .pstate{font-weight:650;margin:10px 0 0}
 .btn:disabled{opacity:.45;cursor:default}
 /* Goal roadmaps */
 .rmp{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -406,6 +410,12 @@ body.tree-open nav.tabs{display:none}
         <button class="btn secondary" id="gcalBtn">Google Calendar</button>
       </div>
       <p class="hint">This adds a repeating calendar event with an alert, so your phone shows a notification at that time every day. To get single mantras at other times, use the calendar button under each mantra.</p>
+    </div>
+
+    <div class="card" id="pushCard">
+      <h2>Phone notifications</h2>
+      <p class="hint">A regular notification from the app at the time you pick, reminding you to update your streaks and read your mantras. Your GitHub repository's free timer sends it, so it can come up to about half an hour late.</p>
+      <div id="pushBody"></div>
     </div>
 
     <details class="card">
@@ -1773,7 +1783,7 @@ function setStatus(state){
   else if (state==="bad"){ p.classList.add("bad"); t.textContent="Sync blocked"; }
   else if (live){ p.classList.add("live"); t.textContent="Synced"; }
   else { p.classList.add("wait"); t.textContent="Offline"; }
-  renderSyncCard();
+  renderSyncCard(); if (curView==="settings") renderPush();
 }
 function connect(){
   if (es){ es.close(); es=null; }
@@ -1902,7 +1912,7 @@ function renderSettings(){
   $("#myName").value=S.me?nameOf(S.me):""; $("#startMonth").value=S.start; $("#remTime").value=S.remTime||"20:00";
   editingNames=false; renderNameList();
   renderRemMantra();
-  renderSyncCard(); renderBackupInfo();
+  renderSyncCard(); renderBackupInfo(); renderPush();
 }
 $("#myName").addEventListener("change",e=>{
   const n=e.target.value.trim().slice(0,24); if(!n) return;
@@ -1963,6 +1973,126 @@ $("#gcalBtn").addEventListener("click",()=>{
   window.open("https://calendar.google.com/calendar/render?"+p.toString(),"_blank");
 });
 
+/* ---------- phone notifications (web push) ----------
+   One person sets it up once per journal: this phone makes a key pair, puts the public half at journals/<code>/pushcfg,
+   and shows a setup key (database, code and private half) to paste into GitHub as the MANTRAS_PUSH secret.
+   Each phone that turns notifications on saves its push address at journals/<code>/push/<id> with its time and time zone.
+   push/send.mjs, run every 15 minutes by .github/workflows/notify.yml, sends to each phone once a day after its time. */
+const PUSH_WINDOW=360; // minutes after the set time that a late timer still sends
+const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)), c=>c.charCodeAt(0));
+function pushCfg(){ const c=remote&&remote.pushcfg; return c && typeof c.pub==="string" && /^[\w-]{80,100}$/.test(c.pub) ? c : null; }
+function pushSupported(){ return typeof window!=="undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
+function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+function tzName(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch(e){ return "UTC"; } }
+function jPath(p){ return "https://"+S.sync.host+"/journals/"+S.sync.code+"/"+p+".json"; }
+async function subId(ep){ const h=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ep)); return Array.from(new Uint8Array(h).slice(0,12)).map(b=>b.toString(16).padStart(2,"0")).join(""); }
+// so turning it on, or changing the time, after today's time has passed doesn't send one straight away
+function pushLast(time){ const [h,m]=(time||"20:00").split(":").map(Number), d=new Date(); return d.getHours()*60+d.getMinutes() >= h*60+m ? todayStr() : ""; }
+function myPushRec(){ const id=S.pushSub&&S.pushSub.id; return id && remote.push && remote.push[id] ? remote.push[id] : null; }
+function pushOnHere(){ const c=pushCfg(); return !!(c && S.pushSub && S.pushSub.pub===c.pub && myPushRec()); }
+async function pushWrite(path, method, body){
+  const res=await fetch(jPath(path),{method, headers:{"Content-Type":"application/json"}, body:body===undefined?undefined:JSON.stringify(body)});
+  if (res.status===401||res.status===403){ toast("Paste the newest firebase-rules.json in Firebase first"); return false; }
+  if (!res.ok){ toast("Couldn't reach the database. Try again."); return false; }
+  return true;
+}
+async function pushSetup(){
+  if (!syncOn() || !live){ toast("Connect to the internet first"); return; }
+  if (pushCfg() && !confirm("Notifications are already set up. Setting them up again turns them off on every phone until each one turns them back on, and the key in GitHub has to be replaced. Go on?")) return;
+  try {
+    const kp=await crypto.subtle.generateKey({name:"ECDSA", namedCurve:"P-256"}, true, ["sign","verify"]);
+    const pub=b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk=await crypto.subtle.exportKey("jwk", kp.privateKey);
+    const key="mantras1."+b64u(new TextEncoder().encode(JSON.stringify({h:S.sync.host, c:S.sync.code, pub, priv:jwk.d})));
+    if (!await pushWrite("pushcfg","PUT",{pub, u:now()})) return;
+    remote.pushcfg={pub, u:now()}; S.pushKey={pub, key, shown:true}; save(); renderPush();
+  } catch(e){ toast("This browser couldn't make a key. Try another browser."); }
+}
+async function pushOn(){
+  const cfg=pushCfg(); if (!cfg) return;
+  if (!S.me){ openPicker(); return; }
+  let perm=Notification.permission;
+  if (perm!=="granted") perm=await Notification.requestPermission();
+  if (perm!=="granted"){ renderPush(); toast("Notifications weren't allowed"); return; }
+  try {
+    const reg=await navigator.serviceWorker.ready, want=unb64u(cfg.pub);
+    let sub=await reg.pushManager.getSubscription();
+    const has=sub && sub.options && sub.options.applicationServerKey ? b64u(sub.options.applicationServerKey) : null;
+    if (sub && has && has!==cfg.pub){ await sub.unsubscribe(); sub=null; }
+    if (!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:want});
+    const j=sub.toJSON(), id=await subId(j.endpoint), time=S.pushTime||"20:00";
+    const rec={ep:j.endpoint, k:j.keys.p256dh, a:j.keys.auth, by:S.me, time, tz:tzName(), last:pushLast(time), u:now()};
+    if (!await pushWrite("push/"+id,"PUT",rec)) return;
+    if (!remote.push) remote.push={}; remote.push[id]=rec;
+    S.pushSub={id, pub:cfg.pub}; save(); renderPush(); toast("Notifications on");
+  } catch(e){ toast("This phone couldn't turn on notifications"); renderPush(); }
+}
+async function pushOff(){
+  const id=S.pushSub&&S.pushSub.id;
+  try { const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch(e){}
+  if (id && syncOn()){ await pushWrite("push/"+id,"DELETE"); if (remote.push) delete remote.push[id]; }
+  S.pushSub=null; save(); renderPush(); toast("Notifications off");
+}
+async function pushTime(v){
+  S.pushTime=/^\d{2}:\d{2}$/.test(v)?v:"20:00"; save();
+  if (pushOnHere()){ const id=S.pushSub.id, ch={time:S.pushTime, tz:tzName(), last:pushLast(S.pushTime), u:now()};
+    if (await pushWrite("push/"+id,"PATCH",ch)){ Object.assign(remote.push[id], ch); toast("Time saved"); } }
+}
+async function pushTest(){
+  try { const reg=await navigator.serviceWorker.ready, ms=liveMantras(), m=ms.length?ms[Math.floor(Math.random()*ms.length)]:null;
+    await reg.showNotification(REM_TEXT, {body:m?m.text.replace(/\s+/g," ").trim().slice(0,178):"Tap to open mantras.", icon:"icon-192.png", badge:"icon-192.png", tag:"mantras-test"});
+  } catch(e){ toast("This phone couldn't show one"); }
+}
+function renderPush(){
+  const box=$("#pushBody"); if (!box) return;
+  if (document.activeElement && box.contains(document.activeElement) && document.activeElement.id==="pushTime") return;
+  box.textContent="";
+  const hint=t=>el("p",{class:"hint",text:t});
+  if (!syncOn()){ box.append(hint("Turn on sync first. Notifications go through your shared journal.")); return; }
+  const cfg=pushCfg();
+  if (!cfg){
+    if (!live){ box.append(hint("Connect to the internet to see whether notifications are set up.")); return; }
+    box.append(hint("Someone sets this up once for the whole journal, then each person turns it on for their own phone."),
+      el("div",{class:"row wrapx",style:"margin-top:10px"}, el("button",{class:"btn",id:"pushSetup",text:"Set up notifications",onclick:pushSetup})));
+    return;
+  }
+  const mine=S.pushKey && S.pushKey.pub===cfg.pub ? S.pushKey : null;
+  if (mine && mine.shown){
+    const copy=el("button",{class:"btn",id:"pushCopy",text:"Copy setup key",onclick:async()=>{ try{ await navigator.clipboard.writeText(mine.key); toast("Copied"); }catch(e){ toast("Press and hold the key to copy it"); } }});
+    box.append(el("p",{class:"pstate",text:"Last step: add this setup key to GitHub"}),
+      el("ol",{class:"steps"},
+        el("li",{text:"On github.com, open your mantras repository, then Settings > Secrets and variables > Actions."}),
+        el("li",{text:"Tap New repository secret. Name: MANTRAS_PUSH. Secret: paste the setup key. Tap Add secret."}),
+        el("li",{text:"Each person then turns notifications on below, on their own phone."})),
+      el("div",{class:"code",id:"pushKey",text:mine.key}),
+      hint("Keep this key private. Like your invite, it opens the journal, and it can send notifications to your phones."),
+      el("div",{class:"row wrapx",style:"margin-top:10px"}, copy,
+        el("button",{class:"btn secondary",id:"pushKeyDone",text:"I've added it",onclick:()=>{ mine.shown=false; save(); renderPush(); }})));
+  }
+  const tf=el("div",{class:"field"}, el("label",{for:"pushTime",text:"Time on this phone"}), el("input",{type:"time",id:"pushTime"}));
+  tf.querySelector("input").value=S.pushTime||"20:00";
+  tf.querySelector("input").addEventListener("change",e=>pushTime(e.target.value));
+  if (!pushSupported()){
+    box.append(tf, hint(isIOS() && !isStandalone()
+      ? "On iPhone, add mantras to your home screen first (Safari > Share > Add to Home Screen), then open it from the home screen and turn this on there. It needs iOS 16.4 or later."
+      : "This browser can't show notifications from web apps. On iPhone, open mantras from the home screen (iOS 16.4 or later). On Android, use Chrome."));
+  } else if (Notification.permission==="denied"){
+    box.append(tf, hint("Notifications are blocked for mantras. Allow them in your phone's settings for this app, then come back here."));
+  } else if (pushOnHere()){
+    box.append(el("p",{class:"pstate",id:"pushState",text:"On for this phone"}), tf,
+      el("div",{class:"row wrapx",style:"margin-top:10px"},
+        el("button",{class:"btn secondary",id:"pushTest",text:"Show a test",onclick:pushTest}),
+        el("button",{class:"btn secondary",id:"pushOff",text:"Turn off",onclick:pushOff})));
+  } else {
+    box.append(tf, el("div",{class:"row wrapx",style:"margin-top:10px"}, el("button",{class:"btn",id:"pushOn",text:"Turn on for this phone",onclick:pushOn})));
+  }
+  const again=[];
+  if (mine && !mine.shown) again.push(el("button",{class:"btn ghost",id:"pushShowKey",text:"Show setup key",onclick:()=>{ mine.shown=true; save(); renderPush(); }}));
+  again.push(el("button",{class:"btn ghost",id:"pushRedo",text:"Set up again",onclick:pushSetup}));
+  box.append(el("div",{class:"row wrapx",style:"margin-top:6px"}, ...again));
+}
+
 /* ---------- backup ---------- */
 function exportObj(){
   return {app:APP_ID, v:2, exported:new Date().toISOString(), from:{id:S.me, name:S.me?nameOf(S.me):""},
@@ -2019,7 +2149,7 @@ function softRender(){
   if (curView==="streaks" && !document.activeElement?.matches?.("#people input")) renderStreaks();
   if (gRender && !document.activeElement?.closest?.("#gSheet")) refreshG();
   if ($("#picker").classList.contains("open")) renderPicker();
-  if (curView==="settings") renderNameList();
+  if (curView==="settings"){ renderNameList(); renderPush(); }
   if (curView==="roadmaps" || curView==="rmperson") renderRoadmaps();
   if (openTree && !gest) renderTree();
 }

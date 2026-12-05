@@ -9,8 +9,8 @@ ALREADY UPLOADED THE OLD VERSION? UPDATE IT
      the old ones. Then "Commit changes". If font-italic.woff2 is there from
      an earlier update, it's no longer used and can be deleted or left.
   3. In Firebase: Realtime Database > Rules tab. Replace everything with the
-     new firebase-rules.json and tap Publish. Goal roadmaps and cheers need
-     the December 2026 rules to sync; until then they stay on the phone that
+     new firebase-rules.json and tap Publish. Goal roadmaps, cheers and
+     phone notifications need the December 2026 rules to sync; until then they stay on the phone that
      made them and everything else keeps syncing.
   4. Wait a minute, then fully close and reopen the app on each phone,
      twice if needed. Your saved logs and sync carry over.
@@ -104,6 +104,23 @@ USING IT
     your mantras" (or a mantra you pick under Notification text). After
     changing it, delete the old reminder event in your calendar and add it
     again.
+  - Phone notifications (no calendar needed): Settings > Phone notifications.
+    One person sets it up once for the journal:
+      1. Make sure the newest firebase-rules.json is pasted in Firebase.
+      2. Tap Set up notifications, then Copy setup key.
+      3. On github.com open this repository > Settings > Secrets and
+         variables > Actions > New repository secret. Name: MANTRAS_PUSH.
+         Secret: paste the key. Add secret. Keep the key private: like the
+         invite, it opens the journal.
+      4. Optional test: Actions tab > Phone notifications > Run workflow,
+         tick "Send to every phone now", Run workflow.
+    Then on each phone: pick a time and tap Turn on for this phone, then
+    Allow. iPhone: it must be opened from the home screen icon (iOS 16.4 or
+    later); in a Safari tab it can't. Android: works in Chrome or the
+    installed app. GitHub's free timer checks every 15 minutes and is often
+    late, so a reminder can come up to about half an hour after the time.
+    If GitHub ever pauses it (Actions tab shows the workflow disabled), tap
+    Enable workflow there.
   - Single mantras on your calendar: the small calendar button under any
     mantra opens Add to calendar. Pick a time and a repeat (every day,
     weekdays, weekends, once a week or just once), then iPhone calendar (tap
@@ -172,3 +189,6 @@ GOOD TO KNOW
     once it's been over a month (Not now hides it for a week).
   - Calendar start month: gear > Backup and more (set to Dec 2026 to May 2027).
   - After changing any file yourself, bump VERSION in sw.js.
+  - Uploading by hand instead of syncing the repository? Also upload the
+    push folder (send.mjs) and .github/workflows/notify.yml, or phone
+    notifications won't be sent.

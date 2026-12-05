@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the journal on the phone so it opens with no internet.
 // Bump VERSION after you change any file, so phones pick up the new copy.
-const VERSION = "mantras-v20";
+const VERSION = "mantras-v21";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "font.woff2"];
 
 self.addEventListener("install", e => {
@@ -20,4 +20,23 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("index.html")))
   );
+});
+
+// Phone notifications: push/send.mjs (run by GitHub on a timer) sends a small message; show it as a notification.
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  const title = typeof d.title === "string" && d.title ? d.title.slice(0, 120) : "mantras";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: typeof d.body === "string" ? d.body.slice(0, 300) : "",
+    icon: "icon-192.png", badge: "icon-192.png", tag: "mantras-reminder"
+  }));
+});
+// Tapping it opens the app, or brings it forward if it's already open.
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if ("focus" in w) return w.focus();
+    return self.clients.openWindow("./");
+  }));
 });
